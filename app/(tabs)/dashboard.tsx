@@ -10,6 +10,7 @@ import {
   Switch,
   Dimensions,
   Animated,
+  StatusBar,
 } from 'react-native';
 import Animated2, {
   useAnimatedStyle,
@@ -18,6 +19,7 @@ import Animated2, {
 } from 'react-native-reanimated';
 import { LineChart } from 'react-native-chart-kit';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSimPortfolio } from '../../hooks/useSimPortfolio';
 import { useWallet } from '../../contexts/WalletContext';
 
@@ -189,6 +191,7 @@ const tradeRowStyles = StyleSheet.create({
 export default function DashboardScreen() {
   const { portfolio, wins, losses, trades } = useSimPortfolio();
   const { isConnected, isRealMode, connecting, toggleMode, balance } = useWallet();
+  const insets = useSafeAreaInsets();
   const [showAllTrades, setShowAllTrades] = useState(false);
 
   const totalTrades    = portfolio.totalTrades || wins + losses || 0;
@@ -238,7 +241,8 @@ export default function DashboardScreen() {
   const pnlPositive = portfolio.pnl >= 0;
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    <ScrollView style={styles.root} contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]} showsVerticalScrollIndicator={false}>
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
       {/* ── HEADER ── */}
       <View style={styles.header}>

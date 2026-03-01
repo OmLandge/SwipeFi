@@ -1,5 +1,5 @@
 import React, { useCallback, useRef } from 'react';
-import { View, Text, StyleSheet, Dimensions, Image } from 'react-native';
+import { View, Text, StyleSheet, Dimensions, Image, StatusBar } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -13,6 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTradeCards, type TradeCard } from '../../hooks/useTradeCards';
 import { useSimPortfolio } from '../../hooks/useSimPortfolio';
 import { useWallet } from '../../contexts/WalletContext';
@@ -256,6 +257,7 @@ export default function SwipeScreen() {
   const { executeTrade, portfolio } = useSimPortfolio();
   const { isRealMode, balance } = useWallet();
   const riskAgent = useRiskAgent();
+  const insets = useSafeAreaInsets();
 
   const handleDecision = useCallback(
     (decision: Decision, card: TradeCard) => {
@@ -286,7 +288,8 @@ export default function SwipeScreen() {
   const showLowCardsWarning = remainingCount <= 3;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
       {riskAgent.status !== 'safe' && (
         <View style={[
           styles.riskBanner,

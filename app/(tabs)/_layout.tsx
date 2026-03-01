@@ -1,39 +1,24 @@
 import { Tabs } from 'expo-router';
-import { View, Text } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
-
-function TabBarLabel({ title }: { title: string }) {
-  return (
-    <Text
-      style={{
-        fontSize: 11,
-        color: '#e5e7eb',
-      }}
-    >
-      {title}
-    </Text>
-  );
-}
 
 export default function TabsLayout() {
   return (
     <ErrorBoundary>
       <Tabs
         screenOptions={{
-          headerStyle: {
-            backgroundColor: '#0b0b16',
-          },
-          headerTintColor: '#f9fafb',
-          headerTitleAlign: 'center',
-          headerTitle: 'SwipeFi',
+          headerShown: false, // Completely hide header
           tabBarStyle: {
             backgroundColor: '#050510',
             borderTopColor: '#111827',
+            paddingBottom: 8,
+            paddingTop: 8,
+            height: 70,
           },
-          tabBarActiveTintColor: '#a855f7',
-          tabBarInactiveTintColor: '#6b7280',
+          tabBarActiveTintColor: "#14F195",
+                tabBarInactiveTintColor: "#6B7280",
           tabBarLabelStyle: {
-            fontSize: 11,
+            fontSize: 10,
           },
           tabBarShowLabel: true,
         }}
@@ -42,32 +27,55 @@ export default function TabsLayout() {
           name="index"
           options={{
             title: 'Home',
-            tabBarLabel: () => <TabBarLabel title="Home" />,
+            tabBarIcon: ({ color, size, focused }) => (
+              <Ionicons 
+                name={focused ? 'home' : 'home-outline'} 
+                size={size} 
+                color={color} 
+              />
+            ),
           }}
         />
         <Tabs.Screen
           name="dashboard"
           options={{
             title: 'Dashboard',
-            tabBarLabel: () => <TabBarLabel title="Dashboard" />,
+            tabBarIcon: ({ color, size, focused }) => (
+              <Ionicons 
+                name={focused ? 'bar-chart' : 'bar-chart-outline'} 
+                size={size} 
+                color={color} 
+              />
+            ),
           }}
         />
         <Tabs.Screen
           name="swipe"
           options={{
             title: 'Swipe',
-            tabBarLabel: () => <TabBarLabel title="Swipe" />,
+            tabBarIcon: ({ color, size, focused }) => (
+              <Ionicons 
+                name={focused ? 'card' : 'card-outline'} 
+                size={size} 
+                color={color} 
+              />
+            ),
           }}
         />
         <Tabs.Screen
           name="profile"
           options={{
             title: 'Profile',
-            tabBarLabel: () => <TabBarLabel title="Profile" />,
+            tabBarIcon: ({ color, size, focused }) => (
+              <Ionicons 
+                name={focused ? 'person' : 'person-outline'} 
+                size={size} 
+                color={color} 
+              />
+            ),
           }}
         />
       </Tabs>
     </ErrorBoundary>
   );
 }
-

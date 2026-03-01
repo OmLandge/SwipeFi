@@ -7,8 +7,10 @@ import {
   ScrollView,
   Image,
   Animated,
+  StatusBar,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSimPortfolio } from '../../hooks/useSimPortfolio';
 import { useWallet } from '../../contexts/WalletContext';
 
@@ -167,6 +169,7 @@ const chipStyles = StyleSheet.create({
 export default function ProfileScreen() {
   const { portfolio } = useSimPortfolio();
   const { username } = useWallet();
+  const insets = useSafeAreaInsets();
 
   const xpForNextLevel    = portfolio.level * 1000;
   const xpForCurrentLevel = (portfolio.level - 1) * 1000;
@@ -177,16 +180,25 @@ export default function ProfileScreen() {
   const displayName = username || 'TRADER_X';
 
   // Derive trade breakdown from winRate + totalTrades
+  // Fixed calculation: profitable + losing = totalTrades
   const profitable = Math.round(portfolio.totalTrades * portfolio.winRate);
-  const losing     = Math.round(portfolio.totalTrades * (1 - portfolio.winRate) * 0.75);
-  const breakeven  = Math.round(portfolio.totalTrades * (1 - portfolio.winRate) * 0.15);
-  const highRisk   = portfolio.totalTrades - profitable - losing - breakeven;
+  const losing = portfolio.totalTrades - profitable; // Remaining trades are losses
 
   const total = portfolio.totalTrades || 1;
   const profPct  = (profitable / total) * 100;
-  const lossPct  = (losing     / total) * 100;
-  const breakPct = (breakeven  / total) * 100;
-  const riskPct  = (highRisk   / total) * 100;
+  const lossPct  = (losing / total) * 100;
+
+  // Debug: Ensure calculations add up correctly
+  console.log('Trade breakdown:', {
+    total: portfolio.totalTrades,
+    profitable,
+    losing,
+    sum: profitable + losing,
+    winRate: portfolio.winRate,
+    profPct,
+    lossPct,
+    totalPct: profPct + lossPct
+  });
 
   // Quick stats row data
   const quickStats = [
@@ -201,9 +213,10 @@ export default function ProfileScreen() {
   return (
     <ScrollView
       style={styles.root}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
       showsVerticalScrollIndicator={false}
     >
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
       {/* ── HEADER BANNER ── */}
       <View style={styles.bannerWrap}>
         <LinearGradient
