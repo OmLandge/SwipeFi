@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -8,222 +8,351 @@ import {
   TouchableOpacity,
   Modal,
   Switch,
+  Dimensions,
+  Animated,
 } from 'react-native';
-import Animated, {
+import Animated2, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
-  withTiming,
 } from 'react-native-reanimated';
 import { LineChart } from 'react-native-chart-kit';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSimPortfolio } from '../../hooks/useSimPortfolio';
 import { useWallet } from '../../contexts/WalletContext';
 
-const CHART_WIDTH = 320;
+const { width } = Dimensions.get('window');
+const CHART_WIDTH = width - 64;
 const CHART_HEIGHT = 160;
+
+// ─── helpers ─────────────────────────────────────────────────────────────────
 
 function usePulsingScale(deps: any[]) {
   const scale = useSharedValue(1);
-
   useEffect(() => {
-    scale.value = withSpring(1.05, { damping: 15, stiffness: 400 });
-    const timeout = setTimeout(() => {
+    scale.value = withSpring(1.06, { damping: 15, stiffness: 400 });
+    const t = setTimeout(() => {
       scale.value = withSpring(1, { damping: 15, stiffness: 400 });
     }, 300);
-    return () => clearTimeout(timeout);
+    return () => clearTimeout(t);
   }, deps);
-
-  return useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
+  return useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 }
 
 function formatCurrency(value: number) {
   const sign = value < 0 ? '-' : '';
-  const abs = Math.abs(value);
-  return `${sign}$${abs.toFixed(2)}`;
+  return `${sign}$${Math.abs(value).toFixed(2)}`;
 }
 
 function streakEmojis(streak: number) {
   if (streak >= 7) return '🔥🔥🔥🔥🔥🔥🔥';
   if (streak >= 3) return '🔥🔥🔥';
   if (streak >= 1) return '🔥';
-  return '';
+  return '—';
 }
 
 function timeAgo(iso: string) {
-  const d = new Date(iso);
-  const diffMs = Date.now() - d.getTime();
-  const diffMin = Math.max(0, Math.floor(diffMs / 60000));
-  if (diffMin < 1) return 'just now';
+  const diffMin = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+  if (diffMin < 1)  return 'just now';
   if (diffMin < 60) return `${diffMin}m ago`;
   const diffH = Math.floor(diffMin / 60);
-  if (diffH < 24) return `${diffH}h ago`;
-  const diffD = Math.floor(diffH / 24);
-  return `${diffD}d ago`;
+  if (diffH < 24)   return `${diffH}h ago`;
+  return `${Math.floor(diffH / 24)}d ago`;
 }
+
+// ─── Stat Card ───────────────────────────────────────────────────────────────
+
+type StatCardProps = {
+  label: string;
+  value: string;
+  sub: string;
+  accent?: string;
+  animStyle?: any;
+  icon: string;
+};
+
+function StatCard({ label, value, sub, accent = '#f9fafb', animStyle, icon }: StatCardProps) {
+  return (
+    <View style={statCardStyles.card}>
+      <View style={statCardStyles.iconRow}>
+        <Text style={statCardStyles.icon}>{icon}</Text>
+        <Text style={statCardStyles.label}>{label}</Text>
+      </View>
+      <Animated2.Text style={[statCardStyles.value, { color: accent }, animStyle]}>
+        {value}
+      </Animated2.Text>
+      <Text style={statCardStyles.sub}>{sub}</Text>
+    </View>
+  );
+}
+
+const statCardStyles = StyleSheet.create({
+  card: {
+    flex: 1,
+    backgroundColor: '#111118',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#1e1e30',
+    padding: 14,
+  },
+  iconRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 8,
+  },
+  icon: { fontSize: 14 },
+  label: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#4b5563',
+    letterSpacing: 1.5,
+    textTransform: 'uppercase',
+  },
+  value: {
+    fontSize: 22,
+    fontWeight: '900',
+    letterSpacing: -0.5,
+    marginBottom: 4,
+  },
+  sub: {
+    fontSize: 11,
+    color: '#4b5563',
+    fontWeight: '500',
+  },
+});
+
+// ─── Trade Row ────────────────────────────────────────────────────────────────
+
+function TradeRow({ item }: { item: any }) {
+  const positive = item.profit >= 0;
+  const initials = item.symbol.replace('$', '').slice(0, 2).toUpperCase();
+  return (
+    <View style={tradeRowStyles.row}>
+      <View style={tradeRowStyles.iconWrap}>
+        <Text style={tradeRowStyles.initials}>{initials}</Text>
+      </View>
+      <View style={tradeRowStyles.mid}>
+        <Text style={tradeRowStyles.symbol}>{item.symbol}</Text>
+        <Text style={tradeRowStyles.sub}>
+          {item.action.toUpperCase()} · {item.amount.toFixed(2)} USDC
+        </Text>
+      </View>
+      <View style={tradeRowStyles.right}>
+        <Text style={[tradeRowStyles.pnl, { color: positive ? '#22c55e' : '#ef4444' }]}>
+          {positive ? '+' : '-'}${Math.abs(item.profit).toFixed(2)}
+        </Text>
+        <Text style={tradeRowStyles.time}>{timeAgo(item.timestamp)}</Text>
+      </View>
+    </View>
+  );
+}
+
+const tradeRowStyles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+  },
+  iconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#1a1a28',
+    borderWidth: 1,
+    borderColor: '#2a2a3e',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  initials: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#818cf8',
+    letterSpacing: 0.5,
+  },
+  mid: { flex: 1 },
+  symbol: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#f9fafb',
+    marginBottom: 2,
+  },
+  sub: { fontSize: 11, color: '#4b5563', fontWeight: '500' },
+  right: { alignItems: 'flex-end' },
+  pnl: { fontSize: 14, fontWeight: '800' },
+  time: { fontSize: 11, color: '#4b5563', marginTop: 2 },
+});
+
+// ─── Main Screen ─────────────────────────────────────────────────────────────
 
 export default function DashboardScreen() {
   const { portfolio, wins, losses, trades } = useSimPortfolio();
   const { isConnected, isRealMode, connecting, toggleMode, balance } = useWallet();
   const [showAllTrades, setShowAllTrades] = useState(false);
-  const totalTrades = portfolio.totalTrades || wins + losses || 0;
-  const displayWinRate =
-    totalTrades > 0 ? Math.round(portfolio.winRate * 100) : 0;
 
-  const balanceStyle = usePulsingScale([portfolio.balance]);
-  const pnlStyle = usePulsingScale([portfolio.pnl]);
-  const winRateStyle = usePulsingScale([displayWinRate]);
-  const streakStyle = usePulsingScale([portfolio.streak]);
-
-  const chartData = useMemo(() => {
-    // Generate 7-day PnL data based on actual trades
-    const now = Date.now();
-    const dayMs = 24 * 60 * 60 * 1000;
-    const days = Array.from({ length: 7 }, (_, i) => {
-      const dayStart = new Date(now - (6 - i) * dayMs);
-      dayStart.setHours(0, 0, 0, 0);
-      const dayEnd = new Date(dayStart);
-      dayEnd.setDate(dayEnd.getDate() + 1);
-      
-      // Calculate PnL for trades within this day
-      const dayPnl = trades
-        .filter(trade => {
-          const tradeTime = new Date(trade.timestamp).getTime();
-          return tradeTime >= dayStart.getTime() && tradeTime < dayEnd.getTime();
-        })
-        .reduce((sum, trade) => sum + trade.profit, 0);
-      
-      return dayPnl;
-    });
-
-    // Create cumulative PnL progression
-    let cumulative = 0;
-    const cumulativeData = days.map(dayPnl => {
-      cumulative += dayPnl;
-      return Number(cumulative.toFixed(2));
-    });
-
-    // If no trades, show realistic baseline progression
-    if (trades.length === 0) {
-      const base = portfolio.pnl || 0;
-      // Create a realistic progression that ends at current PnL
-      return Array.from({ length: 7 }, (_, i) => {
-        const progress = i / 6; // 0 to 1
-        const targetEnd = base;
-        const variation = (Math.random() - 0.5) * 5; // Small variation
-        return Number((targetEnd * progress + variation).toFixed(2));
-      });
-    }
-
-    // Ensure the chart ends at the current portfolio PnL
-    const adjustedData = [...cumulativeData];
-    if (adjustedData.length > 0) {
-      adjustedData[adjustedData.length - 1] = portfolio.pnl;
-    }
-
-    return adjustedData;
-  }, [trades, portfolio.pnl]);
-
-  const recentTrades = trades.slice(0, 5);
-
-  // Check if real mode should be disabled
-  const isRealModeDisabled = !isConnected || 
-    connecting ||
-    (isRealMode && portfolio.balance < 100) || 
-    (isRealMode && portfolio.consecutiveLosses >= 3);
-
+  const totalTrades    = portfolio.totalTrades || wins + losses || 0;
+  const displayWinRate = totalTrades > 0 ? Math.round(portfolio.winRate * 100) : 0;
   const currentBalance = isRealMode ? balance : portfolio.balance;
 
+  const balanceStyle  = usePulsingScale([portfolio.balance]);
+  const pnlStyle      = usePulsingScale([portfolio.pnl]);
+  const winRateStyle  = usePulsingScale([displayWinRate]);
+  const streakStyle   = usePulsingScale([portfolio.streak]);
+
+  const chartData = useMemo(() => {
+    const now = Date.now();
+    const dayMs = 86400000;
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const start = new Date(now - (6 - i) * dayMs);
+      start.setHours(0, 0, 0, 0);
+      const end = new Date(start);
+      end.setDate(end.getDate() + 1);
+      return trades
+        .filter(t => {
+          const ts = new Date(t.timestamp).getTime();
+          return ts >= start.getTime() && ts < end.getTime();
+        })
+        .reduce((sum, t) => sum + t.profit, 0);
+    });
+
+    if (trades.length === 0) {
+      const base = portfolio.pnl || 0;
+      return Array.from({ length: 7 }, (_, i) =>
+        Number(((base * i) / 6 + (Math.random() - 0.5) * 5).toFixed(2))
+      );
+    }
+
+    let cum = 0;
+    const result = days.map(d => { cum += d; return Number(cum.toFixed(2)); });
+    result[result.length - 1] = portfolio.pnl;
+    return result;
+  }, [trades, portfolio.pnl]);
+
+  const isRealModeDisabled =
+    !isConnected ||
+    connecting ||
+    (isRealMode && portfolio.balance < 100) ||
+    (isRealMode && portfolio.consecutiveLosses >= 3);
+
+  const pnlPositive = portfolio.pnl >= 0;
+
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.root} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+
+      {/* ── HEADER ── */}
       <View style={styles.header}>
-        <Text style={styles.sectionTitle}>Dashboard</Text>
+        <View>
+          <Text style={styles.greeting}>Good trading 👋</Text>
+          <Text style={styles.title}>Dashboard</Text>
+        </View>
+
         {isConnected && (
-          <View style={styles.modeToggleContainer}>
-            <View style={styles.modeToggle}>
-              <Text style={[styles.modeLabel, !isRealMode && styles.activeMode]}>SIM</Text>
-              <Switch
-                value={isRealMode}
-                onValueChange={toggleMode}
-                disabled={isRealModeDisabled}
-                trackColor={{ false: '#1f2937', true: '#f59e0b' }}
-                thumbColor={isRealMode ? '#f59e0b' : '#9ca3af'}
-                ios_backgroundColor="#1f2937"
-              />
-              <Text style={[styles.modeLabel, isRealMode && styles.activeMode]}>
-                REAL
-                {isRealMode && <Text style={styles.goldBadgeText}> GOLD</Text>}
-              </Text>
-            </View>
+          <View style={[styles.modeToggle, isRealMode && styles.modeToggleReal]}>
+            <Text style={[styles.modeLabel, !isRealMode && styles.modeLabelActive]}>SIM</Text>
+            <Switch
+              value={isRealMode}
+              onValueChange={toggleMode}
+              disabled={isRealModeDisabled}
+              trackColor={{ false: '#1e1e30', true: 'rgba(245,158,11,0.35)' }}
+              thumbColor={isRealMode ? '#f59e0b' : '#374151'}
+              ios_backgroundColor="#1e1e30"
+            />
+            <Text style={[styles.modeLabel, isRealMode && styles.modeLabelReal]}>
+              REAL{isRealMode && <Text style={styles.goldText}> ✦</Text>}
+            </Text>
           </View>
         )}
       </View>
 
+      {/* ── WARNING ── */}
       {isRealModeDisabled && isConnected && (
         <View style={styles.warningBanner}>
           <Text style={styles.warningText}>
-            {portfolio.balance < 100 
-              ? 'Need 100+ USDC balance for real mode'
+            ⚠️{' '}
+            {portfolio.balance < 100
+              ? 'Need 100+ USDC for real mode'
               : portfolio.consecutiveLosses >= 3
-              ? '3 consecutive losses - real mode paused'
-              : 'Connect wallet to enable real mode'
-            }
+              ? '3 consecutive losses — real mode paused'
+              : 'Connect wallet to enable real mode'}
           </Text>
         </View>
       )}
 
-      <View style={styles.cardRow}>
-        <View style={styles.statCard}>
-          <Text style={styles.statLabel}>BALANCE</Text>
-          <Animated.Text style={[styles.statValue, balanceStyle]}>
-            {formatCurrency(currentBalance)}
-          </Animated.Text>
-          <Text style={styles.statSub}>
-            {isRealMode ? 'REAL' : 'SIM'} {portfolio.pnl >= 0 ? '+' : ''}
-            {formatCurrency(portfolio.pnl).replace('$', '')}
-          </Text>
+      {/* ── BALANCE HERO ── */}
+      <LinearGradient
+        colors={pnlPositive ? ['#052e16', '#0a0a0f'] : ['#450a0a', '#0a0a0f']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.heroCard}
+      >
+        <View style={styles.heroTop}>
+          <Text style={styles.heroLabel}>PORTFOLIO BALANCE</Text>
+          <View style={[styles.modePill, isRealMode && styles.modePillReal]}>
+            <Text style={[styles.modePillText, isRealMode && styles.modePillTextReal]}>
+              {isRealMode ? '⚡ REAL' : '◎ SIM'}
+            </Text>
+          </View>
         </View>
-        <View style={styles.statCard}>
-          <Text style={styles.statLabel}>24H PNL</Text>
-          <Animated.Text
-            style={[
-              styles.statValue,
-              pnlStyle,
-              { color: portfolio.pnl >= 0 ? '#22c55e' : '#f97316' },
-            ]}
-          >
-            {portfolio.pnl >= 0 ? '+' : '-'}
-            {`$${Math.abs(portfolio.pnl).toFixed(2)}`}
-          </Animated.Text>
-          <Text style={styles.statSub}>
-            {displayWinRate || 0}
-            % win rate
+        <Animated2.Text style={[styles.heroBalance, balanceStyle]}>
+          {formatCurrency(currentBalance)}
+        </Animated2.Text>
+        <View style={styles.heroPnlRow}>
+          <Text style={[styles.heroPnl, { color: pnlPositive ? '#22c55e' : '#ef4444' }]}>
+            {pnlPositive ? '▲' : '▼'} {formatCurrency(portfolio.pnl).replace('-', '')}
           </Text>
+          <Text style={styles.heroPnlSub}>all-time P&L</Text>
         </View>
+      </LinearGradient>
+
+      {/* ── STAT GRID ── */}
+      <View style={styles.row}>
+        <StatCard
+          label="24H P&L"
+          icon="📈"
+          value={`${pnlPositive ? '+' : ''}${formatCurrency(portfolio.pnl)}`}
+          sub={`${displayWinRate}% win rate`}
+          accent={pnlPositive ? '#22c55e' : '#ef4444'}
+          animStyle={pnlStyle}
+        />
+        <View style={styles.rowGap} />
+        <StatCard
+          label="Win Rate"
+          icon="🎯"
+          value={`${displayWinRate}%`}
+          sub={`${wins} / ${totalTrades} wins`}
+          accent="#818cf8"
+          animStyle={winRateStyle}
+        />
       </View>
 
-      <View style={styles.cardRow}>
-        <View style={styles.statCard}>
-          <Text style={styles.statLabel}>WIN RATE</Text>
-          <Animated.Text style={[styles.statValue, winRateStyle]}>
-            {displayWinRate}%
-          </Animated.Text>
-          <Text style={styles.statSub}>
-            {wins}/{totalTrades || 0} wins
-          </Text>
-        </View>
-        <View style={styles.statCard}>
-          <Text style={styles.statLabel}>STREAK</Text>
-          <Animated.Text style={[styles.statValue, streakStyle]}>
-            {portfolio.streak}
-          </Animated.Text>
-          <Text style={styles.statSub}>{streakEmojis(portfolio.streak)}</Text>
-        </View>
+      <View style={[styles.row, { marginTop: 10 }]}>
+        <StatCard
+          label="Streak"
+          icon="🔥"
+          value={`${portfolio.streak}`}
+          sub={streakEmojis(portfolio.streak)}
+          accent="#f97316"
+          animStyle={streakStyle}
+        />
+        <View style={styles.rowGap} />
+        <StatCard
+          label="Trades"
+          icon="🔄"
+          value={totalTrades.toLocaleString()}
+          sub={`${losses} losses`}
+          accent="#f9fafb"
+        />
       </View>
 
+      {/* ── CHART ── */}
       <View style={styles.chartCard}>
-        <Text style={styles.chartTitle}>7D PnL</Text>
+        <View style={styles.chartHeader}>
+          <Text style={styles.chartTitle}>7-Day P&L</Text>
+          <Text style={[styles.chartBadge, { color: pnlPositive ? '#22c55e' : '#ef4444' }]}>
+            {pnlPositive ? '+' : ''}{formatCurrency(portfolio.pnl)}
+          </Text>
+        </View>
         <LineChart
           style={styles.chart}
           data={{
@@ -236,105 +365,64 @@ export default function DashboardScreen() {
           yAxisSuffix=""
           fromZero={false}
           withShadow={false}
-          withDots={true}
-          withInnerLines={true}
-          withOuterLines={true}
+          withDots
+          withInnerLines
+          withOuterLines
           chartConfig={{
-            backgroundColor: '#020617',
-            backgroundGradientFrom: '#020617',
-            backgroundGradientTo: '#020617',
+            backgroundColor: '#111118',
+            backgroundGradientFrom: '#111118',
+            backgroundGradientTo: '#111118',
             decimalPlaces: 2,
-            color: (opacity = 1) => `rgba(129, 140, 248, ${opacity})`,
-            labelColor: (opacity = 1) => `rgba(148, 163, 184, ${opacity})`,
-            style: {
-              borderRadius: 16,
-            },
-            propsForDots: {
-              r: "3",
-              strokeWidth: "2",
-              stroke: "#818cf8"
-            },
-            propsForBackgroundLines: {
-              stroke: '#1f2937',
-              strokeDasharray: "5, 5"
-            },
+            color: (opacity = 1) => `rgba(129,140,248,${opacity})`,
+            labelColor: (opacity = 1) => `rgba(75,85,99,${opacity})`,
+            style: { borderRadius: 12 },
+            propsForDots: { r: '3', strokeWidth: '2', stroke: '#818cf8' },
+            propsForBackgroundLines: { stroke: '#1e1e30', strokeDasharray: '4,4' },
           }}
           bezier
           segments={4}
         />
       </View>
 
+      {/* ── RECENT TRADES ── */}
       <View style={styles.tradesCard}>
         <View style={styles.tradesHeader}>
-          <Text style={styles.tradesTitle}>Recent trades</Text>
+          <Text style={styles.tradesTitle}>Recent Trades</Text>
           {trades.length > 5 && (
-            <TouchableOpacity
-              style={styles.seeAllButton}
-              onPress={() => setShowAllTrades(true)}
-            >
-              <Text style={styles.seeAllText}>See All</Text>
+            <TouchableOpacity style={styles.seeAllBtn} onPress={() => setShowAllTrades(true)}>
+              <Text style={styles.seeAllText}>See all →</Text>
             </TouchableOpacity>
           )}
         </View>
-        {recentTrades.length === 0 ? (
-          <Text style={styles.tradesEmpty}>
-            Swipe right to accept trades and build history.
-          </Text>
+
+        {trades.length === 0 ? (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyIcon}>📭</Text>
+            <Text style={styles.emptyText}>No trades yet.</Text>
+            <Text style={styles.emptySub}>Swipe right on cards to start trading.</Text>
+          </View>
         ) : (
           <FlatList
-            data={recentTrades}
+            data={trades.slice(0, 5)}
             keyExtractor={(item) => item.id}
             scrollEnabled={false}
-            ItemSeparatorComponent={() => <View style={styles.tradeSeparator} />}
-            renderItem={({ item }) => {
-              const positive = item.profit >= 0;
-              return (
-                <View style={styles.tradeRow}>
-                  <View style={styles.tradeLeft}>
-                    <View style={styles.tokenIcon}>
-                      <Text style={styles.tokenIconText}>
-                        {item.symbol.replace('$', '').slice(0, 2).toUpperCase()}
-                      </Text>
-                    </View>
-                    <View>
-                      <Text style={styles.tradeSymbol}>{item.symbol}</Text>
-                      <Text style={styles.tradeSub}>
-                        {item.action.toUpperCase()} {item.amount.toFixed(2)} USDC
-                      </Text>
-                    </View>
-                  </View>
-                  <View style={styles.tradeRight}>
-                    <Text
-                      style={[
-                        styles.tradePnl,
-                        { color: positive ? '#22c55e' : '#f97316' },
-                      ]}
-                    >
-                      {positive ? '+' : '-'}$
-                      {Math.abs(item.profit).toFixed(2)}
-                    </Text>
-                    <Text style={styles.tradeTime}>{timeAgo(item.timestamp)}</Text>
-                  </View>
-                </View>
-              );
-            }}
+            ItemSeparatorComponent={() => <View style={styles.separator} />}
+            renderItem={({ item }) => <TradeRow item={item} />}
           />
         )}
       </View>
 
+      {/* ── ALL TRADES MODAL ── */}
       <Modal
         visible={showAllTrades}
         animationType="slide"
         presentationStyle="pageSheet"
         onRequestClose={() => setShowAllTrades(false)}
       >
-        <View style={styles.modalContainer}>
+        <View style={styles.modal}>
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>All Trades ({trades.length})</Text>
-            <TouchableOpacity
-              style={styles.closeButton}
-              onPress={() => setShowAllTrades(false)}
-            >
+            <TouchableOpacity style={styles.closeBtn} onPress={() => setShowAllTrades(false)}>
               <Text style={styles.closeText}>✕</Text>
             </TouchableOpacity>
           </View>
@@ -342,39 +430,8 @@ export default function DashboardScreen() {
             data={trades}
             keyExtractor={(item) => item.id}
             contentContainerStyle={styles.modalList}
-            ItemSeparatorComponent={() => <View style={styles.tradeSeparator} />}
-            renderItem={({ item }) => {
-              const positive = item.profit >= 0;
-              return (
-                <View style={styles.tradeRow}>
-                  <View style={styles.tradeLeft}>
-                    <View style={styles.tokenIcon}>
-                      <Text style={styles.tokenIconText}>
-                        {item.symbol.replace('$', '').slice(0, 2).toUpperCase()}
-                      </Text>
-                    </View>
-                    <View>
-                      <Text style={styles.tradeSymbol}>{item.symbol}</Text>
-                      <Text style={styles.tradeSub}>
-                        {item.action.toUpperCase()} {item.amount.toFixed(2)} USDC
-                      </Text>
-                    </View>
-                  </View>
-                  <View style={styles.tradeRight}>
-                    <Text
-                      style={[
-                        styles.tradePnl,
-                        { color: positive ? '#22c55e' : '#f97316' },
-                      ]}
-                    >
-                      {positive ? '+' : '-'}$
-                      {Math.abs(item.profit).toFixed(2)}
-                    </Text>
-                    <Text style={styles.tradeTime}>{timeAgo(item.timestamp)}</Text>
-                  </View>
-                </View>
-              );
-            }}
+            ItemSeparatorComponent={() => <View style={styles.separator} />}
+            renderItem={({ item }) => <TradeRow item={item} />}
           />
         </View>
       </Modal>
@@ -382,203 +439,242 @@ export default function DashboardScreen() {
   );
 }
 
+// ─── Styles ──────────────────────────────────────────────────────────────────
+
 const styles = StyleSheet.create({
-  container: {
+  root: {
     flex: 1,
-    backgroundColor: '#020617',
+    backgroundColor: '#0a0a0f',
   },
   content: {
-    padding: 20,
-    paddingBottom: 32,
+    padding: 16,
+    paddingBottom: 40,
   },
+
+  /* Header */
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     marginBottom: 16,
+    marginTop: 4,
   },
-  sectionTitle: {
-    fontSize: 22,
-    fontWeight: '700',
+  greeting: {
+    fontSize: 12,
+    color: '#4b5563',
+    fontWeight: '600',
+    letterSpacing: 0.3,
+    marginBottom: 2,
+  },
+  title: {
+    fontSize: 26,
+    fontWeight: '900',
     color: '#f9fafb',
-  },
-  modeToggleContainer: {
-    alignItems: 'flex-end',
+    letterSpacing: -0.5,
   },
   modeToggle: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1f2937',
+    backgroundColor: '#111118',
     borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    gap: 6,
+    borderWidth: 1,
+    borderColor: '#1e1e30',
+  },
+  modeToggleReal: {
+    borderColor: 'rgba(245,158,11,0.4)',
   },
   modeLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#9ca3af',
-    letterSpacing: 0.6,
-    minWidth: 30,
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#4b5563',
+    letterSpacing: 1,
+    minWidth: 28,
+    textAlign: 'center',
   },
-  activeMode: {
-    color: '#f59e0b',
-  },
-  goldBadgeText: {
-    fontSize: 8,
-    fontWeight: '700',
-    color: '#f59e0b',
-    marginLeft: 2,
-  },
+  modeLabelActive: { color: '#818cf8' },
+  modeLabelReal:   { color: '#f59e0b' },
+  goldText: { color: '#f59e0b' },
+
+  /* Warning */
   warningBanner: {
-    marginBottom: 16,
-    padding: 12,
-    borderRadius: 8,
-    backgroundColor: '#991b1b',
+    backgroundColor: '#450a0a',
     borderWidth: 1,
-    borderColor: '#dc2626',
+    borderColor: 'rgba(239,68,68,0.4)',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 14,
   },
   warningText: {
     fontSize: 12,
     color: '#fca5a5',
-    fontWeight: '500',
+    fontWeight: '600',
     textAlign: 'center',
   },
-  cardRow: {
-    flexDirection: 'row',
-    gap: 12,
+
+  /* Hero Balance */
+  heroCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#1e1e30',
+    padding: 20,
     marginBottom: 12,
   },
-  statCard: {
-    flex: 1,
-    borderRadius: 16,
-    backgroundColor: '#020617',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: '#1f2937',
-    padding: 16,
-  },
-  statLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#9ca3af',
-    letterSpacing: 0.6,
-    marginBottom: 4,
-  },
-  statValue: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#f9fafb',
-  },
-  statSub: {
-    fontSize: 13,
-    color: '#6b7280',
-    marginTop: 4,
-  },
-  chartCard: {
-    marginTop: 8,
-    borderRadius: 16,
-    backgroundColor: '#020617',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: '#1f2937',
-    paddingVertical: 14,
-    paddingHorizontal: 12,
-    alignItems: 'center',
-  },
-  chartTitle: {
-    alignSelf: 'flex-start',
-    marginLeft: 4,
-    marginBottom: 6,
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#9ca3af',
-  },
-  chart: {
-    borderRadius: 12,
-  },
-  tradesCard: {
-    marginTop: 16,
-    borderRadius: 16,
-    backgroundColor: '#020617',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: '#1f2937',
-    padding: 16,
-  },
-  tradesHeader: {
+  heroTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 8,
   },
-  tradesTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#e5e7eb',
+  heroLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#4b5563',
+    letterSpacing: 2,
   },
-  seeAllButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+  modePill: {
+    backgroundColor: 'rgba(129,140,248,0.12)',
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(129,140,248,0.3)',
+  },
+  modePillReal: {
+    backgroundColor: 'rgba(245,158,11,0.12)',
+    borderColor: 'rgba(245,158,11,0.4)',
+  },
+  modePillText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#818cf8',
+    letterSpacing: 0.5,
+  },
+  modePillTextReal: { color: '#f59e0b' },
+  heroBalance: {
+    fontSize: 40,
+    fontWeight: '900',
+    color: '#f9fafb',
+    letterSpacing: -1.5,
+    marginBottom: 8,
+  },
+  heroPnlRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  heroPnl: {
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  heroPnlSub: {
+    fontSize: 12,
+    color: '#4b5563',
+    fontWeight: '500',
+  },
+
+  /* Grid */
+  row: {
+    flexDirection: 'row',
+  },
+  rowGap: { width: 10 },
+
+  /* Chart */
+  chartCard: {
+    backgroundColor: '#111118',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#1e1e30',
+    padding: 16,
+    marginTop: 12,
+    alignItems: 'center',
+  },
+  chartHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    width: '100%',
+    marginBottom: 10,
+  },
+  chartTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#4b5563',
+    letterSpacing: 1.5,
+    textTransform: 'uppercase',
+  },
+  chartBadge: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  chart: {
+    borderRadius: 10,
+    marginLeft: -8,
+  },
+
+  /* Trades */
+  tradesCard: {
+    backgroundColor: '#111118',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#1e1e30',
+    padding: 16,
+    marginTop: 12,
+  },
+  tradesHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  tradesTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#4b5563',
+    letterSpacing: 1.5,
+    textTransform: 'uppercase',
+  },
+  seeAllBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    backgroundColor: '#1a1a28',
     borderRadius: 8,
-    backgroundColor: '#1f2937',
+    borderWidth: 1,
+    borderColor: '#2a2a3e',
   },
   seeAllText: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '700',
     color: '#818cf8',
   },
-  tradesEmpty: {
-    fontSize: 13,
-    color: '#6b7280',
+  separator: {
+    height: 1,
+    backgroundColor: '#1a1a28',
   },
-  tradeSeparator: {
-    height: 10,
-  },
-  tradeRow: {
-    flexDirection: 'row',
+  emptyState: {
     alignItems: 'center',
-    justifyContent: 'space-between',
+    paddingVertical: 24,
   },
-  tradeLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  tokenIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 999,
-    backgroundColor: '#111827',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tokenIconText: {
-    fontSize: 12,
+  emptyIcon: { fontSize: 32, marginBottom: 8 },
+  emptyText: {
+    fontSize: 14,
     fontWeight: '700',
-    color: '#c7d2fe',
+    color: '#4b5563',
+    marginBottom: 4,
   },
-  tradeSymbol: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#e5e7eb',
-  },
-  tradeSub: {
+  emptySub: {
     fontSize: 12,
-    color: '#9ca3af',
+    color: '#374151',
+    textAlign: 'center',
   },
-  tradeRight: {
-    alignItems: 'flex-end',
-  },
-  tradePnl: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  tradeTime: {
-    fontSize: 11,
-    color: '#6b7280',
-    marginTop: 2,
-  },
-  modalContainer: {
+
+  /* Modal */
+  modal: {
     flex: 1,
-    backgroundColor: '#020617',
+    backgroundColor: '#0a0a0f',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -587,28 +683,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#1f2937',
+    borderBottomColor: '#1e1e30',
   },
   modalTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '900',
     color: '#f9fafb',
   },
-  closeButton: {
+  closeBtn: {
     width: 32,
     height: 32,
-    borderRadius: 16,
-    backgroundColor: '#1f2937',
+    borderRadius: 10,
+    backgroundColor: '#1a1a28',
+    borderWidth: 1,
+    borderColor: '#2a2a3e',
     alignItems: 'center',
     justifyContent: 'center',
   },
   closeText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#9ca3af',
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#6b7280',
   },
   modalList: {
-    padding: 20,
+    padding: 16,
   },
 });
-
