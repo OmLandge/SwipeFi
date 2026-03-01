@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
+import { sendDailyStreakNotification, sendAgentWarningNotification, sendBigWinNotification } from '../utils/notifications';
 import type { TradeCard } from './useTradeCards';
 
 export interface Portfolio {
@@ -159,7 +160,7 @@ export function useSimPortfolio() {
 
       const trades = [trade, ...(prev.trades ?? [])].slice(0, 50);
 
-      return {
+      const newPortfolio = {
         balance,
         pnl,
         totalTrades,
@@ -170,6 +171,26 @@ export function useSimPortfolio() {
         losses,
         trades,
       };
+
+      // Trigger notifications based on trade results
+      setTimeout(() => {
+        // Check for big win (>$50)
+        if (profit > 50) {
+          sendBigWinNotification(profit, streak);
+        }
+        
+        // Check for agent warnings
+        if (consecutiveLosses >= 3) {
+          sendAgentWarningNotification('3 losses in a row', 'PAUSE_REAL');
+        }
+        
+        // Daily streak notification (mock - in real app, calculate actual streak)
+        if (streak > 0 && Math.random() < 0.1) { // 10% chance
+          sendDailyStreakNotification();
+        }
+      }, 1000);
+
+      return newPortfolio;
     });
   }, []);
 

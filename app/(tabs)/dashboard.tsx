@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -12,6 +12,7 @@ import {
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { LineChart } from 'react-native-chart-kit';
@@ -21,21 +22,20 @@ import { useWallet } from '../../contexts/WalletContext';
 const CHART_WIDTH = 320;
 const CHART_HEIGHT = 160;
 
-function usePulsingScale(deps: unknown[]) {
+function usePulsingScale(deps: any[]) {
   const scale = useSharedValue(1);
 
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  useMemo(() => {
-    scale.value = 1.08;
-    scale.value = withTiming(1, { duration: 220 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    scale.value = withSpring(1.05, { damping: 15, stiffness: 400 });
+    const timeout = setTimeout(() => {
+      scale.value = withSpring(1, { damping: 15, stiffness: 400 });
+    }, 300);
+    return () => clearTimeout(timeout);
   }, deps);
 
-  const style = useAnimatedStyle(() => ({
+  return useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
-
-  return style;
 }
 
 function formatCurrency(value: number) {
@@ -140,24 +140,22 @@ export default function DashboardScreen() {
       <View style={styles.header}>
         <Text style={styles.sectionTitle}>Dashboard</Text>
         {isConnected && (
-          <View style={styles.modeToggle}>
-            <Text style={styles.modeLabel}>SIM MODE</Text>
-            <Switch
-              value={isRealMode}
-              onValueChange={toggleMode}
-              disabled={isRealModeDisabled}
-              trackColor={{ false: '#1f2937', true: '#f59e0b' }}
-              thumbColor={isRealMode ? '#f59e0b' : '#9ca3af'}
-              ios_backgroundColor="#1f2937"
-            />
-            <Text style={[styles.modeLabel, isRealMode && styles.realModeLabel]}>
-              REAL MODE
-            </Text>
-            {isRealMode && (
-              <View style={styles.goldBadge}>
-                <Text style={styles.goldBadgeText}>GOLD</Text>
-              </View>
-            )}
+          <View style={styles.modeToggleContainer}>
+            <View style={styles.modeToggle}>
+              <Text style={[styles.modeLabel, !isRealMode && styles.activeMode]}>SIM</Text>
+              <Switch
+                value={isRealMode}
+                onValueChange={toggleMode}
+                disabled={isRealModeDisabled}
+                trackColor={{ false: '#1f2937', true: '#f59e0b' }}
+                thumbColor={isRealMode ? '#f59e0b' : '#9ca3af'}
+                ios_backgroundColor="#1f2937"
+              />
+              <Text style={[styles.modeLabel, isRealMode && styles.activeMode]}>
+                REAL
+                {isRealMode && <Text style={styles.goldBadgeText}> GOLD</Text>}
+              </Text>
+            </View>
           </View>
         )}
       </View>
@@ -404,30 +402,33 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#f9fafb',
   },
+  modeToggleContainer: {
+    alignItems: 'flex-end',
+  },
   modeToggle: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    backgroundColor: '#1f2937',
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    gap: 8,
   },
   modeLabel: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '600',
     color: '#9ca3af',
-    letterSpacing: 0.5,
+    letterSpacing: 0.6,
+    minWidth: 30,
   },
-  realModeLabel: {
+  activeMode: {
     color: '#f59e0b',
-  },
-  goldBadge: {
-    marginTop: 2,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    backgroundColor: '#f59e0b',
   },
   goldBadgeText: {
     fontSize: 8,
     fontWeight: '700',
-    color: '#000',
+    color: '#f59e0b',
+    marginLeft: 2,
   },
   warningBanner: {
     marginBottom: 16,

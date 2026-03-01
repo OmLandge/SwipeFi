@@ -1,14 +1,34 @@
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { useWallet } from '../../contexts/WalletContext';
+import { checkNotificationPermissions, requestNotificationPermissions } from '../../utils/notifications';
 
 export default function HomeScreen() {
   const { publicKey, isConnected, connecting, connectWallet, disconnectWallet } = useWallet();
+  const [notificationEnabled, setNotificationEnabled] = useState(false);
+
+  useEffect(() => {
+    const checkPermissions = async () => {
+      const enabled = await checkNotificationPermissions();
+      setNotificationEnabled(enabled);
+    };
+    checkPermissions();
+  }, []);
 
   const handleConnectWallet = async () => {
     try {
       await connectWallet();
     } catch (error) {
       console.error('Wallet connection failed:', error);
+    }
+  };
+
+  const handleRequestNotifications = async () => {
+    try {
+      const granted = await requestNotificationPermissions();
+      setNotificationEnabled(granted !== null);
+    } catch (error) {
+      console.error('Failed to request notifications:', error);
     }
   };
 
@@ -48,6 +68,22 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
       )}
+      
+      {/* Notification Status */}
+      <View style={styles.notificationStatus}>
+        <Text style={styles.notificationText}>Notifications</Text>
+        <Text style={[styles.statusText, notificationEnabled ? styles.enabled : styles.disabled]}>
+          {notificationEnabled ? '✅ Enabled' : '❌ Disabled'}
+        </Text>
+        {!notificationEnabled && (
+          <TouchableOpacity 
+            style={styles.enableButton}
+            onPress={handleRequestNotifications}
+          >
+            <Text style={styles.enableButtonText}>Enable</Text>
+          </TouchableOpacity>
+        )}
+      </View>
     </View>
   );
 }
@@ -120,6 +156,38 @@ const styles = StyleSheet.create({
   disconnectText: {
     color: '#f9fafb',
     fontSize: 14,
+    fontWeight: '600',
+  },
+  notificationStatus: {
+    marginTop: 40,
+    alignItems: 'center',
+    gap: 8,
+  },
+  notificationText: {
+    fontSize: 14,
+    color: '#9ca3af',
+    fontWeight: '500',
+  },
+  statusText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  enabled: {
+    color: '#22c55e',
+  },
+  disabled: {
+    color: '#ef4444',
+  },
+  enableButton: {
+    marginTop: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 16,
+    backgroundColor: '#22c55e',
+  },
+  enableButtonText: {
+    color: '#ffffff',
+    fontSize: 12,
     fontWeight: '600',
   },
 });

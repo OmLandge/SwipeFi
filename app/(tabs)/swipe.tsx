@@ -15,6 +15,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useTradeCards, type TradeCard } from '../../hooks/useTradeCards';
 import { useSimPortfolio } from '../../hooks/useSimPortfolio';
 import { useWallet } from '../../contexts/WalletContext';
+import { useRiskAgent } from '../../hooks/useRiskAgent';
 
 const { width } = Dimensions.get('window');
 const SWIPE_THRESHOLD = 100;
@@ -133,6 +134,7 @@ export default function SwipeScreen() {
   const { cards, removeCard, skipCard } = useTradeCards();
   const { executeTrade, portfolio } = useSimPortfolio();
   const { isRealMode, balance } = useWallet();
+  const riskAgent = useRiskAgent();
 
   const handleDecision = useCallback(
     (decision: Decision, card: TradeCard) => {
@@ -170,6 +172,28 @@ export default function SwipeScreen() {
 
   return (
     <View style={styles.container}>
+      {/* Risk Agent Status Banner */}
+      {riskAgent.status !== 'safe' && (
+        <View style={[
+          styles.riskBanner,
+          riskAgent.status === 'danger' ? styles.dangerBanner : styles.warningBanner
+        ]}>
+          <Text style={[
+            styles.riskText,
+            riskAgent.status === 'danger' ? styles.dangerText : styles.warningText
+          ]}>
+            {riskAgent.message}
+          </Text>
+          {riskAgent.action && (
+            <Text style={styles.riskAction}>
+              {riskAgent.action === 'PAUSE_REAL' ? '→ SIM MODE' : 
+               riskAgent.action === 'REDUCE_SIZE' ? '→ SMALLER SIZES' :
+               riskAgent.action === 'DIVERSIFY' ? '→ DIVERSIFY' : '→ ACTIVE TRADING'}
+            </Text>
+          )}
+        </View>
+      )}
+
       {showRealModeWarning && (
         <View style={styles.warningBanner}>
           <Text style={styles.warningText}>
@@ -207,23 +231,45 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  warningBanner: {
+  riskBanner: {
     position: 'absolute',
     top: 60,
     left: 20,
     right: 20,
     padding: 12,
     borderRadius: 8,
+    zIndex: 1000,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  dangerBanner: {
     backgroundColor: '#991b1b',
     borderWidth: 1,
     borderColor: '#dc2626',
-    zIndex: 1000,
+  },
+  warningBanner: {
+    backgroundColor: '#92400e',
+    borderWidth: 1,
+    borderColor: '#f59e0b',
+  },
+  riskText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#f9fafb',
+    flex: 1,
+  },
+  dangerText: {
+    color: '#fca5a5',
   },
   warningText: {
-    fontSize: 12,
-    color: '#fca5a5',
-    fontWeight: '500',
-    textAlign: 'center',
+    color: '#fef3c7',
+  },
+  riskAction: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#e5e7eb',
+    marginLeft: 8,
   },
   card: {
     position: 'absolute',
