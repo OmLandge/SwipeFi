@@ -1,38 +1,29 @@
 import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { StatusBar } from 'expo-status-bar';
 import { WalletProvider } from '../contexts/WalletContext';
-import { initializeNotifications, requestNotificationPermissions } from '../utils/notifications';
-import { useEffect } from 'react';
+import { ErrorBoundary } from '../components/ErrorBoundary';
+import { initializeNotifications } from '../utils/notifications';
+
+// Initialize notifications on app start
+initializeNotifications().catch(console.error);
 
 export default function RootLayout() {
-  useEffect(() => {
-    // Request notification permissions immediately on app start
-    const setupNotifications = async () => {
-      try {
-        const granted = await requestNotificationPermissions();
-        console.log('Notification permissions granted:', granted);
-        await initializeNotifications();
-      } catch (error) {
-        console.error('Failed to setup notifications:', error);
-      }
-    };
-    
-    setupNotifications();
-  }, []);
-
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#0f0f23' }}>
-      <WalletProvider>
-        <StatusBar style="light" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: '#0f0f23' },
-          }}
-        />
-      </WalletProvider>
-    </GestureHandlerRootView>
+    <ErrorBoundary>
+      <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#0f0f23' }}>
+        <WalletProvider>
+          <StatusBar style="light" />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: '#0f0f23' },
+            }}
+          />
+        </WalletProvider>
+      </GestureHandlerRootView>
+    </ErrorBoundary>
   );
 }
 

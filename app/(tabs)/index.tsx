@@ -1,71 +1,107 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, Alert, RefreshControl } from 'react-native';
 import { useWallet } from '../../contexts/WalletContext';
 import { checkNotificationPermissions, requestNotificationPermissions } from '../../utils/notifications';
+import { AnimatedButton } from '../../components/AnimatedButton';
+import { LoadingSpinner } from '../../components/LoadingSpinner';
+import { useErrorHandler } from '../../hooks/useErrorHandler';
 
 export default function HomeScreen() {
   const { publicKey, isConnected, connecting, connectWallet, disconnectWallet } = useWallet();
+  const { handleError, hasError, clearError } = useErrorHandler();
   const [notificationEnabled, setNotificationEnabled] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     const checkPermissions = async () => {
-      const enabled = await checkNotificationPermissions();
-      setNotificationEnabled(enabled);
+      try {
+        const enabled = await checkNotificationPermissions();
+        setNotificationEnabled(enabled);
+      } catch (error) {
+        handleError(error as Error, 'checking notification permissions');
+      }
     };
     checkPermissions();
-  }, []);
+  }, [handleError]);
 
   const handleConnectWallet = async () => {
+    setLoading(true);
     try {
       await connectWallet();
     } catch (error) {
-      console.error('Wallet connection failed:', error);
+      handleError(error as Error, 'connecting wallet');
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleRequestNotifications = async () => {
+    setLoading(true);
     try {
       const granted = await requestNotificationPermissions();
       setNotificationEnabled(granted !== null);
     } catch (error) {
-      console.error('Failed to request notifications:', error);
+      handleError(error as Error, 'requesting notification permissions');
+    } finally {
+      setLoading(false);
     }
+  };
+
+  const handleRetry = () => {
+    clearError();
+    setRefreshing(true);
+    // Reset component state
+    setTimeout(() => setRefreshing(false), 1000);
   };
 
   const formatAddress = (address: string) => {
     return `${address.slice(0, 4)}...${address.slice(-4)}`;
   };
 
+  if (hasError) {
+    return (
+      <View style={styles.errorContainer}>
+        <Text style={styles.errorIcon}>😵</Text>
+        <Text style={styles.errorTitle}>Something went wrong</Text>
+        <Text style={styles.errorText}>Please check the console for details and try again.</Text>
+        <AnimatedButton
+          title="Try Again"
+          onPress={handleRetry}
+          style={styles.retryButton}
+        />
+      </View>
+    );
+  }
+
+  if (loading) {
+    return <LoadingSpinner text="Loading..." />;
+  }
+
   return (
     <View style={styles.container}>
       <Text style={styles.title}>SWIPE TO TRADE</Text>
       
       {connecting ? (
-        <View style={[styles.button, styles.connecting]}>
-          <ActivityIndicator size="small" color="#f9fafb" />
-          <Text style={styles.buttonText}>Connecting...</Text>
-        </View>
+        <LoadingSpinner text="Connecting..." />
       ) : !isConnected ? (
-        <TouchableOpacity 
-          activeOpacity={0.9} 
-          style={[styles.button, styles.disconnected]}
+        <AnimatedButton
+          title="Connect Wallet"
           onPress={handleConnectWallet}
-        >
-          <Text style={styles.buttonText}>Connect Wallet</Text>
-        </TouchableOpacity>
+          style={styles.connectButton}
+        />
       ) : (
         <View style={styles.walletInfo}>
           <View style={styles.addressContainer}>
             <Text style={styles.addressLabel}>Connected</Text>
             <Text style={styles.address}>{formatAddress(publicKey!)}</Text>
           </View>
-          <TouchableOpacity 
-            activeOpacity={0.9} 
-            style={styles.disconnectButton}
+          <AnimatedButton
+            title="Disconnect"
             onPress={disconnectWallet}
-          >
-            <Text style={styles.disconnectText}>Disconnect</Text>
-          </TouchableOpacity>
+            style={styles.disconnectButton}
+            textStyle={styles.disconnectText}
+          />
         </View>
       )}
       
@@ -76,12 +112,12 @@ export default function HomeScreen() {
           {notificationEnabled ? '✅ Enabled' : '❌ Disabled'}
         </Text>
         {!notificationEnabled && (
-          <TouchableOpacity 
-            style={styles.enableButton}
+          <AnimatedButton
+            title="Enable"
             onPress={handleRequestNotifications}
-          >
-            <Text style={styles.enableButtonText}>Enable</Text>
-          </TouchableOpacity>
+            style={styles.enableButton}
+            textStyle={styles.enableButtonText}
+          />
         )}
       </View>
     </View>
@@ -91,86 +127,71 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#1a1a1a',
-    alignItems: 'center',
+    backgroundColor: '#0f0f23', // Dark gradient start
     justifyContent: 'center',
-    paddingHorizontal: 24,
+    alignItems: 'center',
+    padding: 20,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '700',
+    fontSize: 32,
+    fontWeight: 'bold',
     color: '#f9fafb',
-    letterSpacing: 3,
-    marginBottom: 32,
+    marginBottom: 40,
+    textAlign: 'center',
   },
-  button: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+  connectButton: {
+    backgroundColor: '#22c55e',
     paddingHorizontal: 32,
-    paddingVertical: 14,
-    borderRadius: 999,
-    gap: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.35,
-    shadowRadius: 20,
-    elevation: 8,
-  },
-  disconnected: {
-    backgroundColor: '#4f46e5',
-  },
-  connecting: {
-    backgroundColor: '#6b7280',
-  },
-  buttonText: {
-    color: '#f9fafb',
-    fontSize: 16,
-    fontWeight: '600',
+    paddingVertical: 16,
+    borderRadius: 12,
   },
   walletInfo: {
     alignItems: 'center',
-    gap: 20,
   },
   addressContainer: {
-    alignItems: 'center',
-    gap: 8,
+    backgroundColor: '#1a1a2e',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: '#2a2a3e',
   },
   addressLabel: {
-    fontSize: 14,
+    fontSize: 12,
     color: '#9ca3af',
-    fontWeight: '500',
+    marginBottom: 4,
   },
   address: {
     fontSize: 16,
     color: '#f9fafb',
-    fontWeight: '600',
     fontFamily: 'monospace',
   },
   disconnectButton: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
+    backgroundColor: '#374151',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
     borderRadius: 8,
-    backgroundColor: '#dc2626',
   },
   disconnectText: {
     color: '#f9fafb',
-    fontSize: 14,
-    fontWeight: '600',
   },
   notificationStatus: {
     marginTop: 40,
     alignItems: 'center',
-    gap: 8,
+    backgroundColor: '#1a1a2e',
+    padding: 20,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#2a2a3e',
   },
   notificationText: {
-    fontSize: 14,
-    color: '#9ca3af',
-    fontWeight: '500',
+    fontSize: 16,
+    color: '#f9fafb',
+    marginBottom: 8,
   },
   statusText: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 14,
+    marginBottom: 12,
   },
   enabled: {
     color: '#22c55e',
@@ -179,16 +200,43 @@ const styles = StyleSheet.create({
     color: '#ef4444',
   },
   enableButton: {
-    marginTop: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 16,
-    backgroundColor: '#22c55e',
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: '#22c55e',
   },
   enableButtonText: {
-    color: '#ffffff',
-    fontSize: 12,
-    fontWeight: '600',
+    color: '#22c55e',
+  },
+  // Error styles
+  errorContainer: {
+    flex: 1,
+    backgroundColor: '#0f0f23',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  errorIcon: {
+    fontSize: 64,
+    marginBottom: 16,
+  },
+  errorTitle: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#f9fafb',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  errorText: {
+    fontSize: 16,
+    color: '#9ca3af',
+    textAlign: 'center',
+    marginBottom: 24,
+    lineHeight: 24,
+  },
+  retryButton: {
+    backgroundColor: '#22c55e',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 12,
   },
 });
-

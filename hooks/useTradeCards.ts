@@ -70,18 +70,42 @@ function createMockCards(count = 20): TradeCard[] {
 export function useTradeCards() {
   const [cards, setCards] = useState<TradeCard[]>(() => createMockCards());
 
-  const removeCard = useCallback((id: string) => {
-    setCards((prev) => prev.filter((card) => card.id !== id));
+  const addMoreCards = useCallback(() => {
+    const newCards = createMockCards(10); // Add 10 more cards
+    setCards((prev) => [...prev, ...newCards]);
   }, []);
+
+  const removeCard = useCallback((id: string) => {
+    setCards((prev) => {
+      const newCards = prev.filter((card) => card.id !== id);
+      
+      // Auto-add more cards when running low (2 or fewer remaining)
+      if (newCards.length <= 2) {
+        setTimeout(() => {
+          addMoreCards();
+        }, 500); // Small delay for better UX
+      }
+      
+      return newCards;
+    });
+  }, [addMoreCards]);
 
   const skipCard = useCallback((id: string) => {
     setCards((prev) => {
       const found = prev.find((card) => card.id === id);
       if (!found) return prev;
       const remaining = prev.filter((card) => card.id !== id);
+      
+      // Auto-add more cards when running low (2 or fewer remaining)
+      if (remaining.length <= 2) {
+        setTimeout(() => {
+          addMoreCards();
+        }, 500);
+      }
+      
       return [...remaining, found];
     });
-  }, []);
+  }, [addMoreCards]);
 
   const reset = useCallback(() => {
     setCards(createMockCards());
@@ -92,6 +116,8 @@ export function useTradeCards() {
     removeCard,
     skipCard,
     reset,
+    addMoreCards, // Expose for manual control if needed
+    remainingCount: cards.length, // Expose count for UI
   };
 }
 

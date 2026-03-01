@@ -131,7 +131,7 @@ function SwipeCard({ card, index, isTop, onDecision }: SwipeCardProps) {
 }
 
 export default function SwipeScreen() {
-  const { cards, removeCard, skipCard } = useTradeCards();
+  const { cards, removeCard, skipCard, remainingCount } = useTradeCards();
   const { executeTrade, portfolio } = useSimPortfolio();
   const { isRealMode, balance } = useWallet();
   const riskAgent = useRiskAgent();
@@ -170,6 +170,9 @@ export default function SwipeScreen() {
     portfolio.consecutiveLosses >= 3
   );
 
+  // Show low cards warning
+  const showLowCardsWarning = remainingCount <= 3;
+
   return (
     <View style={styles.container}>
       {/* Risk Agent Status Banner */}
@@ -204,6 +207,18 @@ export default function SwipeScreen() {
           </Text>
         </View>
       )}
+
+      {/* Cards Counter */}
+      <View style={styles.cardsCounter}>
+        <Text style={styles.cardsCountText}>
+          📋 {remainingCount} cards remaining
+        </Text>
+        {showLowCardsWarning && (
+          <Text style={styles.lowCardsText}>
+            🔄 Adding more cards soon...
+          </Text>
+        )}
+      </View>
       
       {visible
         .map((card, idx) => ({
@@ -252,6 +267,39 @@ const styles = StyleSheet.create({
     backgroundColor: '#92400e',
     borderWidth: 1,
     borderColor: '#f59e0b',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 8,
+    marginHorizontal: 20,
+    marginBottom: 12,
+  },
+  warningText: {
+    color: '#fef3c7',
+    fontSize: 12,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  cardsCounter: {
+    backgroundColor: '#1a1a2e',
+    marginHorizontal: 20,
+    marginBottom: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#2a2a3e',
+    alignItems: 'center',
+  },
+  cardsCountText: {
+    color: '#f9fafb',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  lowCardsText: {
+    color: '#22c55e',
+    fontSize: 12,
+    marginTop: 4,
+    fontStyle: 'italic',
   },
   riskText: {
     fontSize: 12,
@@ -261,9 +309,6 @@ const styles = StyleSheet.create({
   },
   dangerText: {
     color: '#fca5a5',
-  },
-  warningText: {
-    color: '#fef3c7',
   },
   riskAction: {
     fontSize: 11,
