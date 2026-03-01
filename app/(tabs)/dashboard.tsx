@@ -20,6 +20,7 @@ import Animated2, {
 import { LineChart } from 'react-native-chart-kit';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { useSimPortfolio } from '../../hooks/useSimPortfolio';
 import { useWallet } from '../../contexts/WalletContext';
 
@@ -53,6 +54,13 @@ function streakEmojis(streak: number) {
   return '—';
 }
 
+function streakIcons(streak: number) {
+  if (streak >= 7) return '💥💥💥';
+  if (streak >= 3) return '🔥🔥🔥';
+  if (streak >= 1) return '🔥';
+  return '—';
+}
+
 function timeAgo(iso: string) {
   const diffMin = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
   if (diffMin < 1)  return 'just now';
@@ -70,14 +78,14 @@ type StatCardProps = {
   sub: string;
   accent?: string;
   animStyle?: any;
-  icon: string;
+  iconName: string;
 };
 
-function StatCard({ label, value, sub, accent = '#f9fafb', animStyle, icon }: StatCardProps) {
+function StatCard({ label, value, sub, accent = '#f9fafb', animStyle, iconName }: StatCardProps) {
   return (
     <View style={statCardStyles.card}>
       <View style={statCardStyles.iconRow}>
-        <Text style={statCardStyles.icon}>{icon}</Text>
+        <Ionicons name={iconName as any} size={14} color="#818cf8" />
         <Text style={statCardStyles.label}>{label}</Text>
       </View>
       <Animated2.Text style={[statCardStyles.value, { color: accent }, animStyle]}>
@@ -103,7 +111,6 @@ const statCardStyles = StyleSheet.create({
     gap: 6,
     marginBottom: 8,
   },
-  icon: { fontSize: 14 },
   label: {
     fontSize: 10,
     fontWeight: '800',
@@ -247,7 +254,9 @@ export default function DashboardScreen() {
       {/* ── HEADER ── */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.greeting}>Good trading 👋</Text>
+          <View style={styles.greetingContainer}>
+            <Text style={styles.greeting}>Good trading 👋</Text>
+          </View>
           <Text style={styles.title}>Dashboard</Text>
         </View>
 
@@ -263,7 +272,7 @@ export default function DashboardScreen() {
               ios_backgroundColor="#1e1e30"
             />
             <Text style={[styles.modeLabel, isRealMode && styles.modeLabelReal]}>
-              REAL{isRealMode && <Text style={styles.goldText}> ✦</Text>}
+              REAL{isRealMode && <Ionicons name="star" size={12} color="#f59e0b" />}
             </Text>
           </View>
         )}
@@ -272,14 +281,16 @@ export default function DashboardScreen() {
       {/* ── WARNING ── */}
       {isRealModeDisabled && isConnected && (
         <View style={styles.warningBanner}>
-          <Text style={styles.warningText}>
-            ⚠️{' '}
-            {portfolio.balance < 100
-              ? 'Need 100+ USDC for real mode'
-              : portfolio.consecutiveLosses >= 3
-              ? '3 consecutive losses — real mode paused'
-              : 'Connect wallet to enable real mode'}
-          </Text>
+          <View style={styles.warningContainer}>
+            <Ionicons name="warning" size={14} color="#f59e0b" />
+            <Text style={styles.warningText}>
+              {portfolio.balance < 100
+                ? 'Need 100+ USDC for real mode'
+                : portfolio.consecutiveLosses >= 3
+                ? '3 consecutive losses — real mode paused'
+                : 'Connect wallet to enable real mode'}
+            </Text>
+          </View>
         </View>
       )}
 
@@ -293,8 +304,9 @@ export default function DashboardScreen() {
         <View style={styles.heroTop}>
           <Text style={styles.heroLabel}>PORTFOLIO BALANCE</Text>
           <View style={[styles.modePill, isRealMode && styles.modePillReal]}>
+            <Ionicons name={isRealMode ? "flash" : "game-controller"} size={12} color={isRealMode ? "#f59e0b" : "#818cf8"} />
             <Text style={[styles.modePillText, isRealMode && styles.modePillTextReal]}>
-              {isRealMode ? '⚡ REAL' : '◎ SIM'}
+              {isRealMode ? 'REAL' : 'SIM'}
             </Text>
           </View>
         </View>
@@ -302,9 +314,12 @@ export default function DashboardScreen() {
           {formatCurrency(currentBalance)}
         </Animated2.Text>
         <View style={styles.heroPnlRow}>
-          <Text style={[styles.heroPnl, { color: pnlPositive ? '#22c55e' : '#ef4444' }]}>
-            {pnlPositive ? '▲' : '▼'} {formatCurrency(portfolio.pnl).replace('-', '')}
-          </Text>
+          <View style={styles.pnlContainer}>
+            <Ionicons name={pnlPositive ? "trending-up" : "trending-down"} size={14} color={pnlPositive ? "#22c55e" : "#ef4444"} />
+            <Text style={[styles.heroPnl, { color: pnlPositive ? '#22c55e' : '#ef4444' }]}>
+              {formatCurrency(portfolio.pnl).replace('-', '')}
+            </Text>
+          </View>
           <Text style={styles.heroPnlSub}>all-time P&L</Text>
         </View>
       </LinearGradient>
@@ -313,7 +328,7 @@ export default function DashboardScreen() {
       <View style={styles.row}>
         <StatCard
           label="24H P&L"
-          icon="📈"
+          iconName="trending-up"
           value={`${pnlPositive ? '+' : ''}${formatCurrency(portfolio.pnl)}`}
           sub={`${displayWinRate}% win rate`}
           accent={pnlPositive ? '#22c55e' : '#ef4444'}
@@ -322,18 +337,17 @@ export default function DashboardScreen() {
         <View style={styles.rowGap} />
         <StatCard
           label="Win Rate"
-          icon="🎯"
+          iconName="target"
           value={`${displayWinRate}%`}
           sub={`${wins} / ${totalTrades} wins`}
           accent="#818cf8"
           animStyle={winRateStyle}
         />
       </View>
-
       <View style={[styles.row, { marginTop: 10 }]}>
         <StatCard
           label="Streak"
-          icon="🔥"
+          iconName="flame"
           value={`${portfolio.streak}`}
           sub={streakEmojis(portfolio.streak)}
           accent="#f97316"
@@ -342,7 +356,7 @@ export default function DashboardScreen() {
         <View style={styles.rowGap} />
         <StatCard
           label="Trades"
-          icon="🔄"
+          iconName="refresh"
           value={totalTrades.toLocaleString()}
           sub={`${losses} losses`}
           accent="#f9fafb"
@@ -401,7 +415,7 @@ export default function DashboardScreen() {
 
         {trades.length === 0 ? (
           <View style={styles.emptyState}>
-            <Text style={styles.emptyIcon}>📭</Text>
+            <Ionicons name="mail-open" size={32} color="#4b5563" style={styles.emptyIcon} />
             <Text style={styles.emptyText}>No trades yet.</Text>
             <Text style={styles.emptySub}>Swipe right on cards to start trading.</Text>
           </View>
@@ -464,14 +478,18 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   greeting: {
-    fontSize: 12,
-    color: '#4b5563',
-    fontWeight: '600',
-    letterSpacing: 0.3,
-    marginBottom: 2,
+    fontSize: 14,
+    color: '#9ca3af',
+    fontWeight: '500',
+  },
+  greetingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 4,
   },
   title: {
-    fontSize: 26,
+    fontSize: 28,
     fontWeight: '900',
     color: '#f9fafb',
     letterSpacing: -0.5,
@@ -504,19 +522,23 @@ const styles = StyleSheet.create({
 
   /* Warning */
   warningBanner: {
-    backgroundColor: '#450a0a',
+    backgroundColor: 'rgba(245,158,11,0.1)',
     borderWidth: 1,
-    borderColor: 'rgba(239,68,68,0.4)',
+    borderColor: 'rgba(245,158,11,0.3)',
     borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    marginBottom: 14,
+    marginBottom: 16,
+  },
+  warningContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 12,
   },
   warningText: {
     fontSize: 12,
-    color: '#fca5a5',
+    color: '#f59e0b',
     fontWeight: '600',
-    textAlign: 'center',
+    flex: 1,
   },
 
   /* Hero Balance */
@@ -540,44 +562,51 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   modePill: {
-    backgroundColor: 'rgba(129,140,248,0.12)',
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(129,140,248,0.15)',
     borderWidth: 1,
     borderColor: 'rgba(129,140,248,0.3)',
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
   },
   modePillReal: {
-    backgroundColor: 'rgba(245,158,11,0.12)',
-    borderColor: 'rgba(245,158,11,0.4)',
+    backgroundColor: 'rgba(245,158,11,0.15)',
+    borderColor: 'rgba(245,158,11,0.3)',
   },
   modePillText: {
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#818cf8',
-    letterSpacing: 0.5,
   },
-  modePillTextReal: { color: '#f59e0b' },
+  modePillTextReal: {
+    color: '#f59e0b',
+  },
   heroBalance: {
-    fontSize: 40,
+    fontSize: 32,
     fontWeight: '900',
     color: '#f9fafb',
-    letterSpacing: -1.5,
-    marginBottom: 8,
+    letterSpacing: -1,
+    marginVertical: 8,
   },
   heroPnlRow: {
+    alignItems: 'flex-start',
+  },
+  pnlContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   heroPnl: {
     fontSize: 16,
     fontWeight: '800',
   },
   heroPnlSub: {
-    fontSize: 12,
+    fontSize: 11,
     color: '#4b5563',
-    fontWeight: '500',
+    marginTop: 2,
   },
 
   /* Grid */
@@ -662,7 +691,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 24,
   },
-  emptyIcon: { fontSize: 32, marginBottom: 8 },
+  emptyIcon: { marginBottom: 8 },
   emptyText: {
     fontSize: 14,
     fontWeight: '700',

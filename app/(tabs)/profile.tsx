@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { useSimPortfolio } from '../../hooks/useSimPortfolio';
 import { useWallet } from '../../contexts/WalletContext';
 
@@ -123,14 +124,19 @@ const xpStyles = StyleSheet.create({
 
 type BadgeChipProps = {
   label: string;
-  icon: string;
+  iconName: string;
   unlocked: boolean;
 };
 
-function BadgeChip({ label, icon, unlocked }: BadgeChipProps) {
+function BadgeChip({ label, iconName, unlocked }: BadgeChipProps) {
   return (
-    <View style={[chipStyles.chip, unlocked ? chipStyles.unlocked : chipStyles.locked]}>
-      <Text style={chipStyles.icon}>{icon}</Text>
+    <View style={[chipStyles.chip, unlocked ? chipStyles.unlocked : chipStyles.lockedStyle]}>
+      <Ionicons 
+        name={iconName as any} 
+        size={14} 
+        color={unlocked ? '#22c55e' : '#4b5563'} 
+        style={chipStyles.icon} 
+      />
       <Text style={[chipStyles.label, unlocked ? chipStyles.unlockedText : chipStyles.lockedText]}>
         {label}
       </Text>
@@ -142,26 +148,38 @@ const chipStyles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    gap: 6,
+    backgroundColor: '#111118',
+    borderWidth: 1,
+    borderColor: '#1e1e30',
     borderRadius: 20,
-    gap: 5,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     marginRight: 8,
     marginBottom: 8,
-    borderWidth: 1,
+  },
+  icon: {
+    // Icon styling handled by Ionicons component
+  },
+  label: {
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.3,
   },
   unlocked: {
-    backgroundColor: 'rgba(34,197,94,0.12)',
-    borderColor: 'rgba(34,197,94,0.5)',
+    backgroundColor: 'rgba(34,197,94,0.1)',
+    borderColor: 'rgba(34,197,94,0.3)',
   },
-  locked: {
-    backgroundColor: 'rgba(255,255,255,0.04)',
-    borderColor: 'rgba(255,255,255,0.08)',
+  unlockedText: {
+    color: '#22c55e',
   },
-  icon: { fontSize: 13 },
-  label: { fontSize: 12, fontWeight: '600' },
-  unlockedText: { color: '#22c55e' },
-  lockedText:   { color: '#4b5563' },
+  lockedStyle: {
+    backgroundColor: '#111118',
+    borderColor: '#1e1e30',
+  },
+  lockedText: {
+    color: '#4b5563',
+  },
 });
 
 // ─── Main Screen ─────────────────────────────────────────────────────────────
@@ -205,6 +223,14 @@ export default function ProfileScreen() {
     { label: 'Level',  value: `${portfolio.level}` },
     { label: 'Trades', value: portfolio.totalTrades.toLocaleString() },
     { label: 'Win Rate', value: `${(portfolio.winRate * 100).toFixed(1)}%` },
+  ];
+
+  const stats = [
+    { label: 'Total Trades',  value: portfolio.totalTrades.toLocaleString(), accent: '#818cf8' },
+    { label: 'Win Rate',     value: `${(portfolio.winRate * 100).toFixed(1)}%`,      accent: '#22c55e' },
+    { label: 'Current Streak',  value: portfolio.streak,                        accent: '#f97316' },
+    { label: 'All-time P&L',   value: `${portfolio.pnl >= 0 ? '+' : ''}$${Math.abs(portfolio.pnl).toFixed(2)}`, accent: portfolio.pnl >= 0 ? '#22c55e' : '#ef4444' },
+    { label: 'Total XP',        value: portfolio.totalXP.toLocaleString(),               accent: '#facc15' },
   ];
 
   const AVATAR_URI =
@@ -276,6 +302,14 @@ export default function ProfileScreen() {
           </Text>
         </View>
 
+        <View style={styles.subRow2}>
+          <Text style={styles.subText}>Level {portfolio.level}</Text>
+          <View style={styles.streakContainer}>
+            <Ionicons name="flame" size={12} color="#f97316" />
+            <Text style={styles.subText}>{portfolio.streak} streak</Text>
+          </View>
+        </View>
+
         <View style={styles.xpRow}>
           <Text style={styles.xpLabel}>Lv.{portfolio.level}</Text>
           <View style={styles.xpBarWrap}>
@@ -289,7 +323,10 @@ export default function ProfileScreen() {
         </Text>
 
         <View style={styles.perkPill}>
-          <Text style={styles.perkText}>⚡ {getLevelPerk(portfolio.level)}</Text>
+          <View style={styles.perkRow}>
+            <Ionicons name="flash" size={14} color="#f59e0b" />
+            <Text style={styles.perkText}>{getLevelPerk(portfolio.level)}</Text>
+          </View>
         </View>
       </View>
 
@@ -321,13 +358,8 @@ export default function ProfileScreen() {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>STATS</Text>
 
-        {[
-          { label: 'Win Rate',        value: `${(portfolio.winRate * 100).toFixed(1)}%`,      accent: '#22c55e' },
-          { label: 'Current Streak',  value: `${portfolio.streak} 🔥`,                        accent: '#f97316' },
-          { label: 'Level Progress',  value: `${xpProgress.toFixed(1)}%`,                     accent: '#818cf8' },
-          { label: 'Total XP',        value: portfolio.totalXP.toLocaleString(),               accent: '#facc15' },
-        ].map((item, i) => (
-          <View key={item.label} style={[styles.statRow, i === 3 && { borderBottomWidth: 0 }]}>
+        {stats.map((item, i) => (
+          <View key={item.label} style={[styles.statRow, i === 4 && { borderBottomWidth: 0 }]}>
             <Text style={styles.statLabel}>{item.label}</Text>
             <Text style={[styles.statValue, { color: item.accent }]}>{item.value}</Text>
           </View>
@@ -338,12 +370,12 @@ export default function ProfileScreen() {
       <View style={[styles.section, styles.lastSection]}>
         <Text style={styles.sectionTitle}>ACHIEVEMENTS</Text>
         <View style={styles.badgeWrap}>
-          <BadgeChip label="Rookie"      icon="🎯" unlocked={portfolio.level >= 1}               />
-          <BadgeChip label="Speed Trader"icon="⚡" unlocked={portfolio.level >= 5}               />
-          <BadgeChip label="Elite"       icon="👑" unlocked={portfolio.level >= 10}              />
-          <BadgeChip label="Hot Streak"  icon="🔥" unlocked={portfolio.streak >= 5}              />
-          <BadgeChip label="Veteran"     icon="🏆" unlocked={portfolio.totalTrades >= 50}        />
-          <BadgeChip label="Profit King" icon="💰" unlocked={portfolio.winRate >= 0.7}           />
+          <BadgeChip label="Rookie"      iconName="target" unlocked={portfolio.level >= 1}               />
+          <BadgeChip label="Speed Trader"iconName="flash" unlocked={portfolio.level >= 5}               />
+          <BadgeChip label="Elite"       iconName="crown" unlocked={portfolio.level >= 10}              />
+          <BadgeChip label="Hot Streak"  iconName="flame" unlocked={portfolio.streak >= 5}              />
+          <BadgeChip label="Veteran"     iconName="trophy" unlocked={portfolio.totalTrades >= 50}        />
+          <BadgeChip label="Profit King" iconName="cash" unlocked={portfolio.winRate >= 0.7}           />
         </View>
       </View>
     </ScrollView>
@@ -430,10 +462,22 @@ const styles = StyleSheet.create({
   },
   subRow: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 5,
-    gap: 6,
+    alignItems: 'center',
+    marginTop: 6,
+    marginBottom: 16,
+  },
+  subRow2: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 6,
+    marginBottom: 16,
+  },
+  streakContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   subText: {
     color: '#6b7280',
@@ -507,7 +551,6 @@ const styles = StyleSheet.create({
     color: '#4b5563',
     letterSpacing: 2,
     textTransform: 'uppercase',
-    marginBottom: 14,
   },
   sectionMeta: {
     fontSize: 12,
@@ -544,8 +587,15 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
     borderColor: 'rgba(34,197,94,0.3)',
-    paddingHorizontal: 14,
-    paddingVertical: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    marginTop: 12,
+    alignItems: 'center',
+  },
+  perkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   perkText: {
     color: '#22c55e',
@@ -563,24 +613,28 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   tradeHeadlineAccent: {
-    color: '#22c55e',
+    color: '#818cf8',
   },
+
+  /* Bar styles for breakdown */
   barBlock: {
-    marginBottom: 14,
+    marginBottom: 12,
   },
   barLabelRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: 4,
   },
   barLabel: {
     fontSize: 12,
-    color: '#9ca3af',
-    fontWeight: '500',
+    fontWeight: '600',
+    color: '#f9fafb',
   },
   barCount: {
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#4b5563',
   },
 
   /* Stats */
