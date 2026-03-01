@@ -14,6 +14,7 @@ import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTradeCards, type TradeCard } from '../../hooks/useTradeCards';
 import { useSimPortfolio } from '../../hooks/useSimPortfolio';
+import { useWallet } from '../../contexts/WalletContext';
 
 const { width } = Dimensions.get('window');
 const SWIPE_THRESHOLD = 100;
@@ -130,11 +131,24 @@ function SwipeCard({ card, index, isTop, onDecision }: SwipeCardProps) {
 
 export default function SwipeScreen() {
   const { cards, removeCard, skipCard } = useTradeCards();
-  const { executeTrade } = useSimPortfolio();
+  const { executeTrade, portfolio } = useSimPortfolio();
+  const { isRealMode, balance } = useWallet();
 
   const handleDecision = useCallback(
     (decision: Decision, card: TradeCard) => {
       if (decision === 'ACCEPT') {
+        // Check real mode restrictions
+        if (isRealMode) {
+          if (card.amount > 2) {
+            console.log('Trade amount exceeds 2 USDC limit for real mode');
+            return;
+          }
+          if (balance < card.amount) {
+            console.log('Insufficient balance for this trade');
+            return;
+          }
+        }
+        
         removeCard(card.id);
         executeTrade(card);
       } else if (decision === 'REJECT') {
@@ -143,13 +157,30 @@ export default function SwipeScreen() {
         skipCard(card.id);
       }
     },
-    [executeTrade, removeCard, skipCard],
+    [executeTrade, removeCard, skipCard, isRealMode, balance],
   );
 
   const visible = cards.slice(0, 3);
 
+  // Check if real mode should show warnings
+  const showRealModeWarning = isRealMode && (
+    balance < 100 || 
+    portfolio.consecutiveLosses >= 3
+  );
+
   return (
     <View style={styles.container}>
+      {showRealModeWarning && (
+        <View style={styles.warningBanner}>
+          <Text style={styles.warningText}>
+            {balance < 100 
+              ? '⚠️ Low balance - Real mode trades limited'
+              : '⚠️ 3 consecutive losses - Consider sim mode'
+            }
+          </Text>
+        </View>
+      )}
+      
       {visible
         .map((card, idx) => ({
           card,
@@ -175,6 +206,24 @@ const styles = StyleSheet.create({
     backgroundColor: '#1a1a1a',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  warningBanner: {
+    position: 'absolute',
+    top: 60,
+    left: 20,
+    right: 20,
+    padding: 12,
+    borderRadius: 8,
+    backgroundColor: '#991b1b',
+    borderWidth: 1,
+    borderColor: '#dc2626',
+    zIndex: 1000,
+  },
+  warningText: {
+    fontSize: 12,
+    color: '#fca5a5',
+    fontWeight: '500',
+    textAlign: 'center',
   },
   card: {
     position: 'absolute',

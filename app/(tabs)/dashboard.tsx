@@ -7,6 +7,7 @@ import {
   FlatList,
   TouchableOpacity,
   Modal,
+  Switch,
 } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -15,6 +16,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { LineChart } from 'react-native-chart-kit';
 import { useSimPortfolio } from '../../hooks/useSimPortfolio';
+import { useWallet } from '../../contexts/WalletContext';
 
 const CHART_WIDTH = 320;
 const CHART_HEIGHT = 160;
@@ -63,6 +65,7 @@ function timeAgo(iso: string) {
 
 export default function DashboardScreen() {
   const { portfolio, wins, losses, trades } = useSimPortfolio();
+  const { isConnected, isRealMode, connecting, toggleMode, balance } = useWallet();
   const [showAllTrades, setShowAllTrades] = useState(false);
   const totalTrades = portfolio.totalTrades || wins + losses || 0;
   const displayWinRate =
@@ -124,18 +127,62 @@ export default function DashboardScreen() {
 
   const recentTrades = trades.slice(0, 5);
 
+  // Check if real mode should be disabled
+  const isRealModeDisabled = !isConnected || 
+    connecting ||
+    (isRealMode && portfolio.balance < 100) || 
+    (isRealMode && portfolio.consecutiveLosses >= 3);
+
+  const currentBalance = isRealMode ? balance : portfolio.balance;
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.sectionTitle}>Dashboard</Text>
+      <View style={styles.header}>
+        <Text style={styles.sectionTitle}>Dashboard</Text>
+        {isConnected && (
+          <View style={styles.modeToggle}>
+            <Text style={styles.modeLabel}>SIM MODE</Text>
+            <Switch
+              value={isRealMode}
+              onValueChange={toggleMode}
+              disabled={isRealModeDisabled}
+              trackColor={{ false: '#1f2937', true: '#f59e0b' }}
+              thumbColor={isRealMode ? '#f59e0b' : '#9ca3af'}
+              ios_backgroundColor="#1f2937"
+            />
+            <Text style={[styles.modeLabel, isRealMode && styles.realModeLabel]}>
+              REAL MODE
+            </Text>
+            {isRealMode && (
+              <View style={styles.goldBadge}>
+                <Text style={styles.goldBadgeText}>GOLD</Text>
+              </View>
+            )}
+          </View>
+        )}
+      </View>
+
+      {isRealModeDisabled && isConnected && (
+        <View style={styles.warningBanner}>
+          <Text style={styles.warningText}>
+            {portfolio.balance < 100 
+              ? 'Need 100+ USDC balance for real mode'
+              : portfolio.consecutiveLosses >= 3
+              ? '3 consecutive losses - real mode paused'
+              : 'Connect wallet to enable real mode'
+            }
+          </Text>
+        </View>
+      )}
 
       <View style={styles.cardRow}>
         <View style={styles.statCard}>
           <Text style={styles.statLabel}>BALANCE</Text>
           <Animated.Text style={[styles.statValue, balanceStyle]}>
-            {formatCurrency(portfolio.balance)}
+            {formatCurrency(currentBalance)}
           </Animated.Text>
           <Text style={styles.statSub}>
-            PnL {portfolio.pnl >= 0 ? '+' : ''}
+            {isRealMode ? 'REAL' : 'SIM'} {portfolio.pnl >= 0 ? '+' : ''}
             {formatCurrency(portfolio.pnl).replace('$', '')}
           </Text>
         </View>
@@ -346,11 +393,55 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingBottom: 32,
   },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 16,
+  },
   sectionTitle: {
     fontSize: 22,
     fontWeight: '700',
     color: '#f9fafb',
+  },
+  modeToggle: {
+    alignItems: 'center',
+    gap: 4,
+  },
+  modeLabel: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#9ca3af',
+    letterSpacing: 0.5,
+  },
+  realModeLabel: {
+    color: '#f59e0b',
+  },
+  goldBadge: {
+    marginTop: 2,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    backgroundColor: '#f59e0b',
+  },
+  goldBadgeText: {
+    fontSize: 8,
+    fontWeight: '700',
+    color: '#000',
+  },
+  warningBanner: {
     marginBottom: 16,
+    padding: 12,
+    borderRadius: 8,
+    backgroundColor: '#991b1b',
+    borderWidth: 1,
+    borderColor: '#dc2626',
+  },
+  warningText: {
+    fontSize: 12,
+    color: '#fca5a5',
+    fontWeight: '500',
+    textAlign: 'center',
   },
   cardRow: {
     flexDirection: 'row',
