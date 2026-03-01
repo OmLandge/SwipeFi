@@ -1,206 +1,593 @@
-import React from 'react';
-import { View, Text, StyleSheet, Dimensions } from 'react-native';
+import React, { useRef, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Dimensions,
+  ScrollView,
+  Image,
+  Animated,
+} from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSimPortfolio } from '../../hooks/useSimPortfolio';
 
 const { width } = Dimensions.get('window');
 
-export default function ProfileScreen() {
-  const { portfolio } = useSimPortfolio();
+// ─── helpers ────────────────────────────────────────────────────────────────
 
-  // Get level perks based on current level
-  const getLevelPerk = (level: number) => {
-    if (level >= 10) return 'Premium signals';
-    if (level >= 5) return 'Faster swipes unlocked';
-    return 'Basic';
-  };
+function getLevelTitle(level: number): string {
+  if (level >= 10) return 'ELITE TRADER';
+  if (level >= 7)  return 'ADVANCED';
+  if (level >= 5)  return 'PRO';
+  if (level >= 3)  return 'SKILLED';
+  return 'ROOKIE';
+}
 
-  const xpForNextLevel = portfolio.level * 1000;
-  const xpForCurrentLevel = (portfolio.level - 1) * 1000;
-  const xpProgress = portfolio.levelProgress;
+function getLevelPerk(level: number): string {
+  if (level >= 10) return 'Premium signals';
+  if (level >= 5)  return 'Faster swipes unlocked';
+  return 'Basic';
+}
+
+// ─── AnimatedBar ─────────────────────────────────────────────────────────────
+
+type AnimatedBarProps = {
+  value: number;    // 0–100
+  color: string;
+  delay?: number;
+};
+
+function AnimatedBar({ value, color, delay = 0 }: AnimatedBarProps) {
+  const anim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(anim, {
+      toValue: value,
+      duration: 900,
+      delay,
+      useNativeDriver: false,
+    }).start();
+  }, [value]);
+
+  const widthInterp = anim.interpolate({
+    inputRange: [0, 100],
+    outputRange: ['0%', '100%'],
+  });
 
   return (
-    <View style={styles.container}>
-      <View style={styles.card}>
-        <Text style={styles.title}>Profile</Text>
-        
-        {/* Level Section */}
-        <View style={styles.levelSection}>
-          <View style={styles.levelHeader}>
-            <Text style={styles.levelLabel}>Level {portfolio.level}</Text>
-            <Text style={styles.levelPerk}>{getLevelPerk(portfolio.level)}</Text>
-          </View>
-          
-          {/* XP Progress Bar */}
-          <View style={styles.progressContainer}>
-            <View style={styles.progressBar}>
-              <View style={[styles.progressFill, { width: `${xpProgress}%` }]} />
-            </View>
-            <Text style={styles.xpText}>
-              {portfolio.totalXP - xpForCurrentLevel} / {xpForNextLevel - xpForCurrentLevel} XP
-            </Text>
-          </View>
-        </View>
-
-        {/* Stats */}
-        <View style={styles.statsSection}>
-          <View style={styles.statRow}>
-            <Text style={styles.statLabel}>Total XP</Text>
-            <Text style={styles.statValue}>{portfolio.totalXP.toLocaleString()}</Text>
-          </View>
-          <View style={styles.statRow}>
-            <Text style={styles.statLabel}>Level Progress</Text>
-            <Text style={styles.statValue}>{xpProgress.toFixed(1)}%</Text>
-          </View>
-          <View style={styles.statRow}>
-            <Text style={styles.statLabel}>Total Trades</Text>
-            <Text style={styles.statValue}>{portfolio.totalTrades}</Text>
-          </View>
-          <View style={styles.statRow}>
-            <Text style={styles.statLabel}>Win Rate</Text>
-            <Text style={styles.statValue}>{(portfolio.winRate * 100).toFixed(1)}%</Text>
-          </View>
-          <View style={styles.statRow}>
-            <Text style={styles.statLabel}>Current Streak</Text>
-            <Text style={styles.statValue}>{portfolio.streak} 🔥</Text>
-          </View>
-        </View>
-
-        {/* Badges */}
-        <View style={styles.badgeSection}>
-          <Text style={styles.badgeTitle}>Achievements</Text>
-          <View style={styles.badgeRow}>
-            <Text style={[styles.badge, portfolio.level >= 1 && styles.unlockedBadge]}>
-              {portfolio.level >= 1 ? '✓' : ''} Basic
-            </Text>
-            <Text style={[styles.badge, portfolio.level >= 5 && styles.unlockedBadge]}>
-              {portfolio.level >= 5 ? '✓' : ''} Speed Trader
-            </Text>
-            <Text style={[styles.badge, portfolio.level >= 10 && styles.unlockedBadge]}>
-              {portfolio.level >= 10 ? '✓' : ''} Premium
-            </Text>
-            <Text style={[styles.badge, portfolio.streak >= 5 && styles.unlockedBadge]}>
-              {portfolio.streak >= 5 ? '✓' : ''} Hot Streak
-            </Text>
-            <Text style={[styles.badge, portfolio.totalTrades >= 50 && styles.unlockedBadge]}>
-              {portfolio.totalTrades >= 50 ? '✓' : ''} Veteran
-            </Text>
-          </View>
-        </View>
-      </View>
+    <View style={barStyles.track}>
+      <Animated.View style={[barStyles.fill, { width: widthInterp, backgroundColor: color }]} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#0f0f23', // Dark gradient start
-    padding: 20,
-  },
-  card: {
-    borderRadius: 16,
-    backgroundColor: '#1a1a2e', // Dark gradient end
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#2a2a3e',
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#f9fafb',
-    marginBottom: 20,
-    textAlign: 'center',
-  },
-  levelSection: {
-    marginBottom: 24,
-  },
-  levelHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  levelLabel: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#f9fafb',
-  },
-  levelPerk: {
-    fontSize: 14,
-    color: '#22c55e',
-    fontWeight: '600',
-    backgroundColor: 'rgba(34, 197, 94, 0.1)',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  progressContainer: {
-    marginBottom: 8,
-  },
-  progressBar: {
-    height: 8,
-    backgroundColor: '#2a2a3e',
-    borderRadius: 4,
+const barStyles = StyleSheet.create({
+  track: {
+    height: 10,
+    backgroundColor: '#1a1a2e',
+    borderRadius: 6,
     overflow: 'hidden',
+    marginTop: 6,
     marginBottom: 4,
   },
-  progressFill: {
+  fill: {
     height: '100%',
-    backgroundColor: '#22c55e',
+    borderRadius: 6,
+  },
+});
+
+// ─── XP Bar ──────────────────────────────────────────────────────────────────
+
+function XpBar({ progress }: { progress: number }) {
+  const anim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(anim, {
+      toValue: progress,
+      duration: 1000,
+      delay: 200,
+      useNativeDriver: false,
+    }).start();
+  }, [progress]);
+
+  const widthInterp = anim.interpolate({
+    inputRange: [0, 100],
+    outputRange: ['0%', '100%'],
+  });
+
+  return (
+    <View style={xpStyles.track}>
+      <Animated.View style={[xpStyles.fill, { width: widthInterp }]} />
+    </View>
+  );
+}
+
+const xpStyles = StyleSheet.create({
+  track: {
+    height: 8,
+    backgroundColor: '#1a1a2e',
     borderRadius: 4,
+    overflow: 'hidden',
   },
-  xpText: {
-    fontSize: 12,
-    color: '#9ca3af',
-    textAlign: 'center',
+  fill: {
+    height: '100%',
+    borderRadius: 4,
+    backgroundColor: '#22c55e',
   },
-  statsSection: {
-    marginBottom: 24,
-  },
-  statRow: {
+});
+
+// ─── Badge chip ──────────────────────────────────────────────────────────────
+
+type BadgeChipProps = {
+  label: string;
+  icon: string;
+  unlocked: boolean;
+};
+
+function BadgeChip({ label, icon, unlocked }: BadgeChipProps) {
+  return (
+    <View style={[chipStyles.chip, unlocked ? chipStyles.unlocked : chipStyles.locked]}>
+      <Text style={chipStyles.icon}>{icon}</Text>
+      <Text style={[chipStyles.label, unlocked ? chipStyles.unlockedText : chipStyles.lockedText]}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+const chipStyles = StyleSheet.create({
+  chip: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#2a2a3e',
-  },
-  statLabel: {
-    fontSize: 14,
-    color: '#9ca3af',
-  },
-  statValue: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#f9fafb',
-  },
-  badgeSection: {
-    marginTop: 8,
-  },
-  badgeTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#f9fafb',
-    marginBottom: 12,
-  },
-  badgeRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  badge: {
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: '#2a2a3e',
+    paddingVertical: 7,
+    borderRadius: 20,
+    gap: 5,
+    marginRight: 8,
+    marginBottom: 8,
+    borderWidth: 1,
+  },
+  unlocked: {
+    backgroundColor: 'rgba(34,197,94,0.12)',
+    borderColor: 'rgba(34,197,94,0.5)',
+  },
+  locked: {
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    borderColor: 'rgba(255,255,255,0.08)',
+  },
+  icon: { fontSize: 13 },
+  label: { fontSize: 12, fontWeight: '600' },
+  unlockedText: { color: '#22c55e' },
+  lockedText:   { color: '#4b5563' },
+});
+
+// ─── Main Screen ─────────────────────────────────────────────────────────────
+
+export default function ProfileScreen() {
+  const { portfolio } = useSimPortfolio();
+
+  const xpForCurrentLevel = (portfolio.level - 1) * 1000;
+  const xpForNextLevel    = portfolio.level * 1000;
+  const xpProgress        = portfolio.levelProgress;
+  const levelTitle        = getLevelTitle(portfolio.level);
+
+  // Derive trade breakdown from winRate + totalTrades
+  const profitable = Math.round(portfolio.totalTrades * portfolio.winRate);
+  const losing     = Math.round(portfolio.totalTrades * (1 - portfolio.winRate) * 0.75);
+  const breakeven  = Math.round(portfolio.totalTrades * (1 - portfolio.winRate) * 0.15);
+  const highRisk   = portfolio.totalTrades - profitable - losing - breakeven;
+
+  const total = portfolio.totalTrades || 1;
+  const profPct  = (profitable / total) * 100;
+  const lossPct  = (losing     / total) * 100;
+  const breakPct = (breakeven  / total) * 100;
+  const riskPct  = (highRisk   / total) * 100;
+
+  // Quick stats row data
+  const quickStats = [
+    { label: 'Level',  value: `${portfolio.level}` },
+    { label: 'Trades', value: portfolio.totalTrades.toLocaleString() },
+    { label: 'Win Rate', value: `${(portfolio.winRate * 100).toFixed(1)}%` },
+  ];
+
+  const AVATAR_URI =
+    'https://api.dicebear.com/9.x/bottts/png?seed=trader&backgroundColor=1a1a2e&size=120';
+
+  return (
+    <ScrollView
+      style={styles.root}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* ── HEADER BANNER ── */}
+      <View style={styles.bannerWrap}>
+        <LinearGradient
+          colors={['#0f0c29', '#302b63', '#24243e']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.banner}
+        >
+          {/* Decorative gems */}
+          <Text style={[styles.gem, styles.gemTL]}>◆</Text>
+          <Text style={[styles.gem, styles.gemTR]}>◆</Text>
+          <Text style={[styles.gem, styles.gemBL]}>◇</Text>
+          <Text style={[styles.gem, styles.gemBR]}>◇</Text>
+
+          {/* Avatar */}
+          <View style={styles.avatarRing}>
+            <Image
+              source={{ uri: AVATAR_URI }}
+              style={styles.avatar}
+              defaultSource={{ uri: 'https://api.dicebear.com/9.x/bottts/png?seed=trader&size=120' }}
+            />
+          </View>
+        </LinearGradient>
+
+        {/* Name row — overlaps the banner bottom */}
+        <View style={styles.nameRow}>
+          <Text style={styles.username}>TRADER_X</Text>
+          <View style={styles.levelBadge}>
+            <Text style={styles.levelBadgeText}>{levelTitle}</Text>
+          </View>
+        </View>
+
+        <View style={styles.subRow}>
+          <Text style={styles.subText}>🔥 {portfolio.streak} streak</Text>
+        </View>
+      </View>
+
+      {/* ── QUICK STATS CARD ── */}
+      <View style={styles.quickCard}>
+        {quickStats.map((s, i) => (
+          <React.Fragment key={s.label}>
+            <View style={styles.quickStat}>
+              <Text style={styles.quickLabel}>{s.label}</Text>
+              <Text style={styles.quickValue}>{s.value}</Text>
+            </View>
+            {i < quickStats.length - 1 && <View style={styles.quickDivider} />}
+          </React.Fragment>
+        ))}
+      </View>
+
+      {/* ── XP SECTION ── */}
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>EXPERIENCE</Text>
+          <Text style={styles.sectionMeta}>
+            {portfolio.totalXP.toLocaleString()} XP total
+          </Text>
+        </View>
+
+        <View style={styles.xpRow}>
+          <Text style={styles.xpLabel}>Lv.{portfolio.level}</Text>
+          <View style={styles.xpBarWrap}>
+            <XpBar progress={xpProgress} />
+          </View>
+          <Text style={styles.xpLabel}>Lv.{portfolio.level + 1}</Text>
+        </View>
+
+        <Text style={styles.xpSub}>
+          {portfolio.totalXP - xpForCurrentLevel} / {xpForNextLevel - xpForCurrentLevel} XP to next level
+        </Text>
+
+        <View style={styles.perkPill}>
+          <Text style={styles.perkText}>⚡ {getLevelPerk(portfolio.level)}</Text>
+        </View>
+      </View>
+
+      {/* ── TRADE STATS HEADLINE ── */}
+      <View style={styles.section}>
+        <Text style={styles.tradeHeadline}>
+          TOTAL TRADES:{' '}
+          <Text style={styles.tradeHeadlineAccent}>
+            {portfolio.totalTrades.toLocaleString()}
+          </Text>
+        </Text>
+
+        {/* ── BREAKDOWN BARS ── */}
+        {[
+          { label: 'Profitable trades', count: profitable, pct: profPct,  color: '#22c55e', delay: 0   },
+          { label: 'Losing trades',     count: losing,     pct: lossPct,  color: '#ef4444', delay: 100 },
+        ].map((item) => (
+          <View key={item.label} style={styles.barBlock}>
+            <View style={styles.barLabelRow}>
+              <Text style={styles.barLabel}>{item.label}</Text>
+              <Text style={[styles.barCount, { color: item.color }]}>{item.count}</Text>
+            </View>
+            <AnimatedBar value={item.pct} color={item.color} delay={item.delay} />
+          </View>
+        ))}
+      </View>
+
+      {/* ── DETAILED STATS ── */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>STATS</Text>
+
+        {[
+          { label: 'Win Rate',        value: `${(portfolio.winRate * 100).toFixed(1)}%`,      accent: '#22c55e' },
+          { label: 'Current Streak',  value: `${portfolio.streak} 🔥`,                        accent: '#f97316' },
+          { label: 'Level Progress',  value: `${xpProgress.toFixed(1)}%`,                     accent: '#818cf8' },
+          { label: 'Total XP',        value: portfolio.totalXP.toLocaleString(),               accent: '#facc15' },
+        ].map((item, i) => (
+          <View key={item.label} style={[styles.statRow, i === 3 && { borderBottomWidth: 0 }]}>
+            <Text style={styles.statLabel}>{item.label}</Text>
+            <Text style={[styles.statValue, { color: item.accent }]}>{item.value}</Text>
+          </View>
+        ))}
+      </View>
+
+      {/* ── ACHIEVEMENTS ── */}
+      <View style={[styles.section, styles.lastSection]}>
+        <Text style={styles.sectionTitle}>ACHIEVEMENTS</Text>
+        <View style={styles.badgeWrap}>
+          <BadgeChip label="Rookie"      icon="🎯" unlocked={portfolio.level >= 1}               />
+          <BadgeChip label="Speed Trader"icon="⚡" unlocked={portfolio.level >= 5}               />
+          <BadgeChip label="Elite"       icon="👑" unlocked={portfolio.level >= 10}              />
+          <BadgeChip label="Hot Streak"  icon="🔥" unlocked={portfolio.streak >= 5}              />
+          <BadgeChip label="Veteran"     icon="🏆" unlocked={portfolio.totalTrades >= 50}        />
+          <BadgeChip label="Profit King" icon="💰" unlocked={portfolio.winRate >= 0.7}           />
+        </View>
+      </View>
+    </ScrollView>
+  );
+}
+
+// ─── Styles ──────────────────────────────────────────────────────────────────
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: '#0a0a0f',
+  },
+  content: {
+    paddingBottom: 40,
+  },
+
+  /* Banner */
+  bannerWrap: {
+    marginBottom: 4,
+  },
+  banner: {
+    height: 160,
+    width: '100%',
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingBottom: 28,
+  },
+  gem: {
+    position: 'absolute',
+    fontSize: 28,
+    opacity: 0.35,
+  },
+  gemTL: { top: 20, left: 24, color: '#818cf8' },
+  gemTR: { top: 14, right: 30, color: '#22c55e', fontSize: 22 },
+  gemBL: { bottom: 30, left: 50, color: '#a855f7', fontSize: 18 },
+  gemBR: { bottom: 24, right: 22, color: '#38bdf8', fontSize: 20 },
+  avatarRing: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    borderWidth: 3,
+    borderColor: '#22c55e',
+    overflow: 'hidden',
+    backgroundColor: '#1a1a2e',
+    shadowColor: '#22c55e',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.6,
+    shadowRadius: 14,
+    elevation: 10,
+  },
+  avatar: {
+    width: '100%',
+    height: '100%',
+  },
+
+  /* Name */
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    marginTop: 12,
+    paddingHorizontal: 20,
+  },
+  username: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: '#f9fafb',
+    letterSpacing: 1.5,
+  },
+  levelBadge: {
+    backgroundColor: '#22c55e',
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  levelBadgeText: {
+    color: '#052e16',
+    fontSize: 11,
+    fontWeight: '900',
+    letterSpacing: 1,
+  },
+  subRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 5,
+    gap: 6,
+  },
+  subText: {
     color: '#6b7280',
     fontSize: 12,
     fontWeight: '500',
   },
-  unlockedBadge: {
-    backgroundColor: '#22c55e',
-    color: '#ffffff',
+  subDot: {
+    color: '#374151',
+    fontSize: 14,
+  },
+
+  /* Quick stats */
+  quickCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#111118',
+    borderWidth: 1,
+    borderColor: '#1e1e30',
+    borderRadius: 14,
+    marginHorizontal: 16,
+    marginTop: 16,
+    paddingVertical: 16,
+    paddingHorizontal: 8,
+  },
+  quickStat: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  quickLabel: {
+    fontSize: 11,
+    color: '#6b7280',
+    fontWeight: '600',
+    letterSpacing: 0.5,
+    marginBottom: 4,
+    textTransform: 'uppercase',
+  },
+  quickValue: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#f9fafb',
+    letterSpacing: -0.5,
+  },
+  quickDivider: {
+    width: 1,
+    height: 36,
+    backgroundColor: '#1e1e30',
+  },
+
+  /* Sections */
+  section: {
+    backgroundColor: '#111118',
+    borderWidth: 1,
+    borderColor: '#1e1e30',
+    borderRadius: 14,
+    marginHorizontal: 16,
+    marginTop: 12,
+    padding: 18,
+  },
+  lastSection: {
+    marginBottom: 8,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  sectionTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#4b5563',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
+    marginBottom: 14,
+  },
+  sectionMeta: {
+    fontSize: 12,
+    color: '#6b7280',
+    fontWeight: '500',
+  },
+
+  /* XP */
+  xpRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 6,
+  },
+  xpBarWrap: {
+    flex: 1,
+  },
+  xpLabel: {
+    fontSize: 11,
+    color: '#6b7280',
+    fontWeight: '700',
+    width: 36,
+    textAlign: 'center',
+  },
+  xpSub: {
+    fontSize: 12,
+    color: '#4b5563',
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+  perkPill: {
+    alignSelf: 'center',
+    backgroundColor: 'rgba(34,197,94,0.1)',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(34,197,94,0.3)',
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+  },
+  perkText: {
+    color: '#22c55e',
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.3,
+  },
+
+  /* Trade headline + bars */
+  tradeHeadline: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#f9fafb',
+    letterSpacing: 1,
+    marginBottom: 18,
+  },
+  tradeHeadlineAccent: {
+    color: '#22c55e',
+  },
+  barBlock: {
+    marginBottom: 14,
+  },
+  barLabelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  barLabel: {
+    fontSize: 12,
+    color: '#9ca3af',
+    fontWeight: '500',
+  },
+  barCount: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+
+  /* Stats */
+  statRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+    borderBottomColor: '#1a1a28',
+  },
+  statLabel: {
+    fontSize: 13,
+    color: '#6b7280',
+    fontWeight: '500',
+  },
+  statValue: {
+    fontSize: 15,
+    fontWeight: '800',
+  },
+
+  /* Badges */
+  badgeWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: 4,
   },
 });
-
