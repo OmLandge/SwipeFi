@@ -260,9 +260,8 @@ export default function ProfileScreen() {
           {/* Avatar */}
           <View style={styles.avatarRing}>
             <Image
-              source={{ uri: AVATAR_URI }}
+              source={require('../../assets/profile.png')}
               style={styles.avatar}
-              defaultSource={{ uri: 'https://api.dicebear.com/9.x/bottts/png?seed=trader&size=120' }}
             />
           </View>
         </LinearGradient>
@@ -398,12 +397,11 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   banner: {
-    height: 160,
+    height: 120,
     width: '100%',
-    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'flex-end',
-    paddingBottom: 28,
+    paddingBottom: 0,
   },
   gem: {
     position: 'absolute',
@@ -415,18 +413,22 @@ const styles = StyleSheet.create({
   gemBL: { bottom: 30, left: 50, color: '#a855f7', fontSize: 18 },
   gemBR: { bottom: 24, right: 22, color: '#38bdf8', fontSize: 20 },
   avatarRing: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    borderWidth: 3,
-    borderColor: '#22c55e',
+    width: 95,
+    height: 95,
+    borderRadius: 50,
+    borderWidth: 2,
+    borderColor: '#f97316',
     overflow: 'hidden',
     backgroundColor: '#1a1a2e',
-    shadowColor: '#22c55e',
+    shadowColor: '#f97316',
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.6,
     shadowRadius: 14,
     elevation: 10,
+    position: 'absolute',
+    bottom: -20, // Position avatar to overlap banner bottom
+    alignSelf: 'center',
+    zIndex: 10, // Ensure avatar is on top
   },
   avatar: {
     width: '100%',
@@ -439,7 +441,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-    marginTop: 12,
+    marginTop: 30,
     paddingHorizontal: 20,
   },
   username: {
