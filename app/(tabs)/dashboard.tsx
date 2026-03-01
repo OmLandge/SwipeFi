@@ -337,7 +337,7 @@ export default function DashboardScreen() {
         <View style={styles.rowGap} />
         <StatCard
           label="Win Rate"
-          iconName="target"
+          iconName="analytics"
           value={`${displayWinRate}%`}
           sub={`${wins} / ${totalTrades} wins`}
           accent="#818cf8"
@@ -356,7 +356,7 @@ export default function DashboardScreen() {
         <View style={styles.rowGap} />
         <StatCard
           label="Trades"
-          iconName="refresh"
+          iconName="sync"
           value={totalTrades.toLocaleString()}
           sub={`${losses} losses`}
           accent="#f9fafb"

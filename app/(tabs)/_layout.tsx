@@ -42,7 +42,7 @@ export default function TabsLayout() {
             title: 'Dashboard',
             tabBarIcon: ({ color, size, focused }) => (
               <Ionicons 
-                name={focused ? 'bar-chart' : 'bar-chart-outline'} 
+                name={focused ? 'grid' : 'grid-outline'} 
                 size={size} 
                 color={color} 
               />
@@ -55,7 +55,7 @@ export default function TabsLayout() {
             title: 'Swipe',
             tabBarIcon: ({ color, size, focused }) => (
               <Ionicons 
-                name={focused ? 'card' : 'card-outline'} 
+                name={focused ? 'swap-horizontal' : 'swap-horizontal-outline'} 
                 size={size} 
                 color={color} 
               />

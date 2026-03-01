@@ -370,9 +370,9 @@ export default function ProfileScreen() {
       <View style={[styles.section, styles.lastSection]}>
         <Text style={styles.sectionTitle}>ACHIEVEMENTS</Text>
         <View style={styles.badgeWrap}>
-          <BadgeChip label="Rookie"      iconName="target" unlocked={portfolio.level >= 1}               />
+          <BadgeChip label="Rookie"      iconName="school" unlocked={portfolio.level >= 1}               />
           <BadgeChip label="Speed Trader"iconName="flash" unlocked={portfolio.level >= 5}               />
-          <BadgeChip label="Elite"       iconName="crown" unlocked={portfolio.level >= 10}              />
+          <BadgeChip label="Elite"       iconName="ribbon" unlocked={portfolio.level >= 10}              />
           <BadgeChip label="Hot Streak"  iconName="flame" unlocked={portfolio.streak >= 5}              />
           <BadgeChip label="Veteran"     iconName="trophy" unlocked={portfolio.totalTrades >= 50}        />
           <BadgeChip label="Profit King" iconName="cash" unlocked={portfolio.winRate >= 0.7}           />
