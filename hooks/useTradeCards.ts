@@ -9,6 +9,8 @@ export interface TradeCard {
   tp: number; // e.g. 0.15 -> +15%
   sl: number; // e.g. 0.08 -> -8%
   currentPrice?: number;
+  imageUri?: string; // Add image URI to card
+  description: string;
 }
 
 const MEME_TOKENS = [
@@ -33,6 +35,29 @@ const MEME_TOKENS = [
   'AMC',
   'BONK2',
 ];
+
+// Trading card images
+const TRADING_IMAGES = [
+  'https://cdn.dribbble.com/userupload/37628354/file/original-6233112139a88d7d43c5bfa3fd577b76.png',
+  'https://cdn.dribbble.com/userupload/38507919/file/original-e3f89c0e0f407a8acd3d9f8892c38207.jpeg',
+  'https://cdn.dribbble.com/userupload/16886635/file/original-a43906e8a7a3c2048b1894abbadd2caf.png',
+  'https://cdn.dribbble.com/userupload/34783627/file/original-49d5fdf2843dd7658ba96f4581e2aea5.png',
+  'https://cdn.dribbble.com/userupload/34169468/file/original-84036d33b561a42b3199e66dbf6098fb.jpg',
+];
+
+// Global tracker for last used image to prevent immediate repetition
+let lastUsedImageIndex: number | null = null;
+
+function getRandomTradingImageNoRepeat(): string {
+  let randomIndex: number;
+  
+  do {
+    randomIndex = Math.floor(Math.random() * TRADING_IMAGES.length);
+  } while (randomIndex === lastUsedImageIndex && TRADING_IMAGES.length > 1);
+  
+  lastUsedImageIndex = randomIndex;
+  return TRADING_IMAGES[randomIndex];
+}
 
 function randomBetween(min: number, max: number) {
   return Math.random() * (max - min) + min;
@@ -61,6 +86,8 @@ function createMockCards(count = 20): TradeCard[] {
       tp,
       sl,
       currentPrice,
+      imageUri: getRandomTradingImageNoRepeat(), // Assign image at creation time
+      description: "This is the trade description"
     });
   }
 
