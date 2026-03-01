@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSimPortfolio } from '../../hooks/useSimPortfolio';
+import { useWallet } from '../../contexts/WalletContext';
 
 const { width } = Dimensions.get('window');
 
@@ -165,11 +166,15 @@ const chipStyles = StyleSheet.create({
 
 export default function ProfileScreen() {
   const { portfolio } = useSimPortfolio();
+  const { username } = useWallet();
 
-  const xpForCurrentLevel = (portfolio.level - 1) * 1000;
   const xpForNextLevel    = portfolio.level * 1000;
+  const xpForCurrentLevel = (portfolio.level - 1) * 1000;
   const xpProgress        = portfolio.levelProgress;
   const levelTitle        = getLevelTitle(portfolio.level);
+
+  // Use wallet username if available, otherwise default
+  const displayName = username || 'TRADER_X';
 
   // Derive trade breakdown from winRate + totalTrades
   const profitable = Math.round(portfolio.totalTrades * portfolio.winRate);
@@ -225,7 +230,7 @@ export default function ProfileScreen() {
 
         {/* Name row — overlaps the banner bottom */}
         <View style={styles.nameRow}>
-          <Text style={styles.username}>TRADER_X</Text>
+          <Text style={styles.username}>{displayName}</Text>
           <View style={styles.levelBadge}>
             <Text style={styles.levelBadgeText}>{levelTitle}</Text>
           </View>

@@ -27,6 +27,7 @@ export interface WalletContextType {
   toggleMode: () => void;
   balance: number; // Real balance from Solana
   walletName: string | null;
+  username: string | null; // Add username from wallet
   connection: Connection;
 }
 
@@ -34,6 +35,35 @@ const WalletContext = createContext<WalletContextType | undefined>(undefined);
 
 const WALLET_STORAGE_KEY = '@swipefi/wallet';
 const MODE_STORAGE_KEY = '@swipefi/mode';
+
+// Random username list for traders
+const TRADER_USERNAMES = [
+  'solghost',
+  'cryptodrifter',
+  'hashwanderer',
+  'mintyshade',
+  'blocknomad',
+  'voidtrader',
+  'chainrunner',
+  'ghostledger',
+  'tokendrifter',
+  'cryptoflick',
+  'shadowmint',
+  'solchaser',
+];
+
+// Generate a consistent username based on wallet public key
+function generateTraderUsername(publicKey: string): string {
+  // Use the public key to generate a consistent index
+  let hash = 0;
+  for (let i = 0; i < publicKey.length; i++) {
+    const char = publicKey.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash; // Convert to 32-bit integer
+  }
+  const index = Math.abs(hash) % TRADER_USERNAMES.length;
+  return TRADER_USERNAMES[index];
+}
 
 // Helper function to convert base64 to uint8array in React Native
 function base64ToUint8Array(base64: string): Uint8Array {
@@ -50,6 +80,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [isRealMode, setIsRealMode] = useState(false);
   const [balance, setBalance] = useState(0);
   const [walletName, setWalletName] = useState<string | null>(null);
+  const [username, setUsername] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [connection] = useState(() => new Connection(clusterApiUrl('mainnet-beta'), 'confirmed'));
 
@@ -64,6 +95,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           const walletData = JSON.parse(storedWallet);
           setPublicKey(walletData.publicKey);
           setWalletName(walletData.walletName);
+          setUsername(walletData.username || null);
         }
         
         if (storedMode) {
@@ -80,11 +112,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // Save wallet and mode to storage whenever they change
   useEffect(() => {
     if (publicKey && walletName) {
-      AsyncStorage.setItem(WALLET_STORAGE_KEY, JSON.stringify({ publicKey, walletName })).catch(console.warn);
+      AsyncStorage.setItem(WALLET_STORAGE_KEY, JSON.stringify({ 
+        publicKey, 
+        walletName, 
+        username 
+      })).catch(console.warn);
     } else {
       AsyncStorage.removeItem(WALLET_STORAGE_KEY).catch(console.warn);
     }
-  }, [publicKey, walletName]);
+  }, [publicKey, walletName, username]);
 
   useEffect(() => {
     AsyncStorage.setItem(MODE_STORAGE_KEY, isRealMode.toString()).catch(console.warn);
@@ -130,10 +166,21 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const pubkey = new PublicKey(publicKeyBytes);
       const publicKeyString = pubkey.toBase58();
       
+      // Try to get username from wallet auth result
+      let walletUsername: string | null = null;
+      
+      // Generate a consistent username based on the public key
+      walletUsername = generateTraderUsername(publicKeyString);
+      
       setPublicKey(publicKeyString);
       setWalletName('Mobile Wallet');
+      setUsername(walletUsername);
       
-      console.log('Wallet connected:', { publicKey: publicKeyString, walletName: 'Mobile Wallet' });
+      console.log('Wallet connected:', { 
+        publicKey: publicKeyString, 
+        walletName: 'Mobile Wallet',
+        username: walletUsername 
+      });
     } catch (error: any) {
       console.error('Connect failed:', error);
       throw error;
@@ -152,6 +199,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     
     setPublicKey(null);
     setWalletName(null);
+    setUsername(null);
     setBalance(0);
     setIsRealMode(false); // Reset to sim mode when disconnected
   };
@@ -172,6 +220,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     toggleMode,
     balance,
     walletName,
+    username,
     connection,
   };
 
