@@ -1,10 +1,12 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   FlatList,
+  TouchableOpacity,
+  Modal,
 } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -61,6 +63,7 @@ function timeAgo(iso: string) {
 
 export default function DashboardScreen() {
   const { portfolio, wins, losses, trades } = useSimPortfolio();
+  const [showAllTrades, setShowAllTrades] = useState(false);
   const totalTrades = portfolio.totalTrades || wins + losses || 0;
   const displayWinRate =
     totalTrades > 0 ? Math.round(portfolio.winRate * 100) : 0;
@@ -71,16 +74,53 @@ export default function DashboardScreen() {
   const streakStyle = usePulsingScale([portfolio.streak]);
 
   const chartData = useMemo(() => {
-    const base = portfolio.pnl;
-    const points: number[] = [];
-    let cursor = base - 40;
-    for (let i = 0; i < 7; i += 1) {
-      const noise = (Math.random() - 0.4) * 10;
-      cursor += noise;
-      points.push(Number(cursor.toFixed(2)));
+    // Generate 7-day PnL data based on actual trades
+    const now = Date.now();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const dayStart = new Date(now - (6 - i) * dayMs);
+      dayStart.setHours(0, 0, 0, 0);
+      const dayEnd = new Date(dayStart);
+      dayEnd.setDate(dayEnd.getDate() + 1);
+      
+      // Calculate PnL for trades within this day
+      const dayPnl = trades
+        .filter(trade => {
+          const tradeTime = new Date(trade.timestamp).getTime();
+          return tradeTime >= dayStart.getTime() && tradeTime < dayEnd.getTime();
+        })
+        .reduce((sum, trade) => sum + trade.profit, 0);
+      
+      return dayPnl;
+    });
+
+    // Create cumulative PnL progression
+    let cumulative = 0;
+    const cumulativeData = days.map(dayPnl => {
+      cumulative += dayPnl;
+      return Number(cumulative.toFixed(2));
+    });
+
+    // If no trades, show realistic baseline progression
+    if (trades.length === 0) {
+      const base = portfolio.pnl || 0;
+      // Create a realistic progression that ends at current PnL
+      return Array.from({ length: 7 }, (_, i) => {
+        const progress = i / 6; // 0 to 1
+        const targetEnd = base;
+        const variation = (Math.random() - 0.5) * 5; // Small variation
+        return Number((targetEnd * progress + variation).toFixed(2));
+      });
     }
-    return points;
-  }, [portfolio.pnl, portfolio.totalTrades]);
+
+    // Ensure the chart ends at the current portfolio PnL
+    const adjustedData = [...cumulativeData];
+    if (adjustedData.length > 0) {
+      adjustedData[adjustedData.length - 1] = portfolio.pnl;
+    }
+
+    return adjustedData;
+  }, [trades, portfolio.pnl]);
 
   const recentTrades = trades.slice(0, 5);
 
@@ -149,9 +189,11 @@ export default function DashboardScreen() {
           height={CHART_HEIGHT}
           yAxisLabel="$"
           yAxisSuffix=""
-          fromZero
-          withShadow
-          withDots={false}
+          fromZero={false}
+          withShadow={false}
+          withDots={true}
+          withInnerLines={true}
+          withOuterLines={true}
           chartConfig={{
             backgroundColor: '#020617',
             backgroundGradientFrom: '#020617',
@@ -159,16 +201,36 @@ export default function DashboardScreen() {
             decimalPlaces: 2,
             color: (opacity = 1) => `rgba(129, 140, 248, ${opacity})`,
             labelColor: (opacity = 1) => `rgba(148, 163, 184, ${opacity})`,
+            style: {
+              borderRadius: 16,
+            },
+            propsForDots: {
+              r: "3",
+              strokeWidth: "2",
+              stroke: "#818cf8"
+            },
             propsForBackgroundLines: {
               stroke: '#1f2937',
+              strokeDasharray: "5, 5"
             },
           }}
           bezier
+          segments={4}
         />
       </View>
 
       <View style={styles.tradesCard}>
-        <Text style={styles.tradesTitle}>Recent trades</Text>
+        <View style={styles.tradesHeader}>
+          <Text style={styles.tradesTitle}>Recent trades</Text>
+          {trades.length > 5 && (
+            <TouchableOpacity
+              style={styles.seeAllButton}
+              onPress={() => setShowAllTrades(true)}
+            >
+              <Text style={styles.seeAllText}>See All</Text>
+            </TouchableOpacity>
+          )}
+        </View>
         {recentTrades.length === 0 ? (
           <Text style={styles.tradesEmpty}>
             Swipe right to accept trades and build history.
@@ -214,6 +276,63 @@ export default function DashboardScreen() {
           />
         )}
       </View>
+
+      <Modal
+        visible={showAllTrades}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setShowAllTrades(false)}
+      >
+        <View style={styles.modalContainer}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>All Trades ({trades.length})</Text>
+            <TouchableOpacity
+              style={styles.closeButton}
+              onPress={() => setShowAllTrades(false)}
+            >
+              <Text style={styles.closeText}>✕</Text>
+            </TouchableOpacity>
+          </View>
+          <FlatList
+            data={trades}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.modalList}
+            ItemSeparatorComponent={() => <View style={styles.tradeSeparator} />}
+            renderItem={({ item }) => {
+              const positive = item.profit >= 0;
+              return (
+                <View style={styles.tradeRow}>
+                  <View style={styles.tradeLeft}>
+                    <View style={styles.tokenIcon}>
+                      <Text style={styles.tokenIconText}>
+                        {item.symbol.replace('$', '').slice(0, 2).toUpperCase()}
+                      </Text>
+                    </View>
+                    <View>
+                      <Text style={styles.tradeSymbol}>{item.symbol}</Text>
+                      <Text style={styles.tradeSub}>
+                        {item.action.toUpperCase()} {item.amount.toFixed(2)} USDC
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.tradeRight}>
+                    <Text
+                      style={[
+                        styles.tradePnl,
+                        { color: positive ? '#22c55e' : '#f97316' },
+                      ]}
+                    >
+                      {positive ? '+' : '-'}$
+                      {Math.abs(item.profit).toFixed(2)}
+                    </Text>
+                    <Text style={styles.tradeTime}>{timeAgo(item.timestamp)}</Text>
+                  </View>
+                </View>
+              );
+            }}
+          />
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
@@ -292,11 +411,27 @@ const styles = StyleSheet.create({
     borderColor: '#1f2937',
     padding: 16,
   },
+  tradesHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
   tradesTitle: {
     fontSize: 16,
     fontWeight: '600',
     color: '#e5e7eb',
-    marginBottom: 8,
+  },
+  seeAllButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: '#1f2937',
+  },
+  seeAllText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#818cf8',
   },
   tradesEmpty: {
     fontSize: 13,
@@ -348,6 +483,40 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#6b7280',
     marginTop: 2,
+  },
+  modalContainer: {
+    flex: 1,
+    backgroundColor: '#020617',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#1f2937',
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#f9fafb',
+  },
+  closeButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#1f2937',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closeText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#9ca3af',
+  },
+  modalList: {
+    padding: 20,
   },
 });
 
