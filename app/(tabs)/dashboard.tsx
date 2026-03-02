@@ -4,13 +4,14 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  FlatList,
-  TouchableOpacity,
-  Modal,
-  Switch,
   Dimensions,
+  Switch,
   Animated,
   StatusBar,
+  TouchableOpacity,
+  FlatList,
+  Modal,
+  Platform,
 } from 'react-native';
 import Animated2, {
   useAnimatedStyle,
@@ -201,6 +202,11 @@ export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const [showAllTrades, setShowAllTrades] = useState(false);
 
+  // Smooth toggle handler
+  const handleToggleMode = () => {
+    toggleMode();
+  };
+
   const totalTrades    = portfolio.totalTrades || wins + losses || 0;
   const displayWinRate = totalTrades > 0 ? Math.round(portfolio.winRate * 100) : 0;
   const currentBalance = isRealMode ? balance : portfolio.balance;
@@ -243,7 +249,8 @@ export default function DashboardScreen() {
     !isConnected ||
     connecting ||
     (isRealMode && portfolio.balance < 100) ||
-    (isRealMode && portfolio.consecutiveLosses >= 3);
+    (isRealMode && portfolio.consecutiveLosses >= 3) ||
+    (!isRealMode && portfolio.consecutiveLosses >= 3);
 
   const pnlPositive = portfolio.pnl >= 0;
 
@@ -263,14 +270,16 @@ export default function DashboardScreen() {
         {isConnected && (
           <View style={[styles.modeToggle, isRealMode && styles.modeToggleReal]}>
             <Text style={[styles.modeLabel, !isRealMode && styles.modeLabelActive]}>SIM</Text>
-            <Switch
-              value={isRealMode}
-              onValueChange={toggleMode}
-              disabled={isRealModeDisabled}
-              trackColor={{ false: '#1e1e30', true: 'rgba(245,158,11,0.35)' }}
-              thumbColor={isRealMode ? '#f59e0b' : '#374151'}
-              ios_backgroundColor="#1e1e30"
-            />
+            <Animated.View>
+              <Switch
+                value={isRealMode}
+                onValueChange={handleToggleMode}
+                disabled={isRealModeDisabled}
+                trackColor={{ false: '#1e1e30', true: 'rgba(245,158,11,0.35)' }}
+                thumbColor={isRealMode ? '#f59e0b' : '#374151'}
+                ios_backgroundColor="#1e1e30"
+              />
+            </Animated.View>
             <Text style={[styles.modeLabel, isRealMode && styles.modeLabelReal]}>
               REAL{isRealMode && <Ionicons name="star" size={12} color="#f59e0b" />}
             </Text>

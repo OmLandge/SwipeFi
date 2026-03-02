@@ -1,4 +1,4 @@
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback } from 'react';
 import { View, Text, StyleSheet, Dimensions, Image, StatusBar } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -22,9 +22,7 @@ import { useRiskAgent } from '../../hooks/useRiskAgent';
 const { width, height } = Dimensions.get('window');
 const CARD_HEIGHT = height * 0.65;
 
-// How far user must drag horizontally before it counts as ACCEPT/REJECT
 const HORIZONTAL_THRESHOLD = 120;
-// How far user must drag upward before it counts as SKIP (negative = up)
 const VERTICAL_THRESHOLD = -80;
 
 type Decision = 'ACCEPT' | 'REJECT' | 'SKIP';
@@ -36,25 +34,26 @@ type SwipeCardProps = {
   onDecision: (decision: Decision, card: TradeCard) => void;
 };
 
-// Random trading card images
 const TRADING_IMAGES = [
-  'https://cdn.dribbble.com/userupload/37628354/file/original-6233112139a88d7d43c5bfa3fd577b76.png',
-  'https://cdn.dribbble.com/userupload/38507919/file/original-e3f89c0e0f407a8acd3d9f8892c38207.jpeg',
-  'https://cdn.dribbble.com/userupload/16886635/file/original-a43906e8a7a3c2048b1894abbadd2caf.png',
-  'https://cdn.dribbble.com/userupload/34783627/file/original-49d5fdf2843dd7658ba96f4581e2aea5.png',
-  'https://cdn.dribbble.com/userupload/34169468/file/original-84036d33b561a42b3199e66dbf6098fb.jpg',
+  require('../../assets/images/nft1.jpg'),
+  require('../../assets/images/nft2.jpg'),
+  require('../../assets/images/nft3.jpg'),
+  require('../../assets/images/nft4.jpg'),
+  require('../../assets/images/nft5.jpg'),
+  require('../../assets/images/nft6.jpg'),
+  require('../../assets/images/nft7.jpg'),
+  require('../../assets/images/nft8.jpg'),
+  require('../../assets/images/nft9.jpg'),
+  require('../../assets/images/nft10.jpg'),
 ];
 
-// Global tracker for last used image to prevent immediate repetition
 let lastUsedImageIndex: number | null = null;
 
-function getRandomTradingImageNoRepeat(): string {
+function getRandomTradingImageNoRepeat() {
   let randomIndex: number;
-  
   do {
     randomIndex = Math.floor(Math.random() * TRADING_IMAGES.length);
   } while (randomIndex === lastUsedImageIndex && TRADING_IMAGES.length > 1);
-  
   lastUsedImageIndex = randomIndex;
   return TRADING_IMAGES[randomIndex];
 }
@@ -70,15 +69,13 @@ function getActionStyle(action: string) {
   return ACTION_COLORS[action.toLowerCase()] ?? { bg: '#4b5563', text: '#f9fafb' };
 }
 
-// Smooth snap-back spring — no jitter, no excessive bounce
 const SNAP_SPRING = { damping: 22, stiffness: 220, mass: 0.8 };
 
 function SwipeCard({ card, index, isTop, onDecision }: SwipeCardProps) {
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
 
-  // FIX 1: Use the pre-assigned image from the card data
-  const imageUri = card.imageUri || getRandomTradingImageNoRepeat();
+  const imageSource = card.imageUri ?? getRandomTradingImageNoRepeat();
 
   const triggerLightHaptic = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -113,7 +110,6 @@ function SwipeCard({ card, index, isTop, onDecision }: SwipeCardProps) {
       const absDx = Math.abs(dx);
       const absDy = Math.abs(dy);
 
-      // FIX 2: Upward SKIP — vertical must dominate AND exceed threshold
       if (dy < VERTICAL_THRESHOLD && absDy > absDx) {
         translateY.value = withTiming(-height * 1.2, { duration: 280 }, () => {
           runOnJS(handleDecision)('SKIP');
@@ -121,7 +117,6 @@ function SwipeCard({ card, index, isTop, onDecision }: SwipeCardProps) {
         return;
       }
 
-      // FIX 3: Horizontal decision — only fires when threshold is genuinely met
       if (absDx >= HORIZONTAL_THRESHOLD) {
         const direction = dx > 0 ? 1 : -1;
         const decision: Decision = direction > 0 ? 'ACCEPT' : 'REJECT';
@@ -132,7 +127,6 @@ function SwipeCard({ card, index, isTop, onDecision }: SwipeCardProps) {
         return;
       }
 
-      // FIX 4: Partial drag → smooth snap back, zero decision fired
       translateX.value = withSpring(0, SNAP_SPRING);
       translateY.value = withSpring(0, SNAP_SPRING);
     });
@@ -162,7 +156,6 @@ function SwipeCard({ card, index, isTop, onDecision }: SwipeCardProps) {
     };
   });
 
-  // Stamp labels fade in once drag exceeds 30% of threshold
   const acceptOpacity = useAnimatedStyle(() => ({
     opacity: interpolate(
       translateX.value,
@@ -171,6 +164,7 @@ function SwipeCard({ card, index, isTop, onDecision }: SwipeCardProps) {
       Extrapolation.CLAMP,
     ),
   }));
+
   const rejectOpacity = useAnimatedStyle(() => ({
     opacity: interpolate(
       translateX.value,
@@ -185,8 +179,8 @@ function SwipeCard({ card, index, isTop, onDecision }: SwipeCardProps) {
   return (
     <GestureDetector gesture={panGesture}>
       <Animated.View style={[styles.card, animatedStyle]}>
-        {/* Background — stable image, no flicker on re-render */}
-        <Image source={{ uri: imageUri }} style={styles.cardBg} resizeMode="cover" />
+        {/* Local asset — source is the required module directly, no { uri } wrapper */}
+        <Image source={imageSource} style={styles.cardBg} resizeMode="cover" />
 
         <LinearGradient
           colors={['rgba(0,0,0,0.6)', 'transparent']}
@@ -199,17 +193,14 @@ function SwipeCard({ card, index, isTop, onDecision }: SwipeCardProps) {
           pointerEvents="none"
         />
 
-        {/* ACCEPT stamp */}
         <Animated.View style={[styles.swipeLabel, styles.acceptLabel, acceptOpacity]}>
           <Text style={styles.acceptLabelText}>TRADE ✓</Text>
         </Animated.View>
 
-        {/* REJECT stamp */}
         <Animated.View style={[styles.swipeLabel, styles.rejectLabel, rejectOpacity]}>
           <Text style={styles.rejectLabelText}>PASS ✕</Text>
         </Animated.View>
 
-        {/* Top row */}
         <View style={styles.topRow}>
           <BlurView intensity={50} tint="dark" style={styles.symbolPill}>
             <Text style={styles.symbolText}>{card.symbol}</Text>
@@ -221,7 +212,6 @@ function SwipeCard({ card, index, isTop, onDecision }: SwipeCardProps) {
           </View>
         </View>
 
-        {/* Bottom info */}
         <View style={styles.infoBlock}>
           <Text style={styles.amountText}>
             {card.amount.toFixed(2)}{' '}
@@ -285,11 +275,11 @@ export default function SwipeScreen() {
 
   const visible = cards.slice(0, 3);
   const showRealModeWarning = isRealMode && (balance < 100 || portfolio.consecutiveLosses >= 3);
-  const showLowCardsWarning = remainingCount <= 3;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+
       {riskAgent.status !== 'safe' && (
         <View style={[
           styles.riskBanner,
@@ -393,19 +383,6 @@ const styles = StyleSheet.create({
     color: '#e5e7eb',
     marginLeft: 8,
   },
-  cardsCounter: {
-    backgroundColor: '#111118',
-    width: width - 32,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#1e1e2e',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  cardsCountText: { color: '#f9fafb', fontSize: 13, fontWeight: '600' },
-  lowCardsText: { color: '#22c55e', fontSize: 11, marginTop: 3, fontStyle: 'italic' },
   swipeHintTop: {
     color: '#4b5563',
     fontSize: 11,

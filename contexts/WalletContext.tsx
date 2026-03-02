@@ -1,12 +1,12 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useState, useContext, useEffect, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Connection } from '@solana/web3.js';
+import { PublicKey } from '@solana/web3.js';
 import { 
   transact,
   Web3MobileWallet,
 } from '@solana-mobile/mobile-wallet-adapter-protocol-web3js';
 import { 
-  Connection,
-  PublicKey,
   clusterApiUrl,
   LAMPORTS_PER_SOL,
 } from '@solana/web3.js';
@@ -25,9 +25,10 @@ export interface WalletContextType {
   connectWallet: () => Promise<void>;
   disconnectWallet: () => void;
   toggleMode: () => void;
+  setIsRealMode: (mode: boolean) => void;
   balance: number; // Real balance from Solana
-  walletName: string | null;
-  username: string | null; // Add username from wallet
+  walletName: string | null; 
+  username: string | null; 
   connection: Connection;
 }
 
@@ -218,6 +219,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     connectWallet,
     disconnectWallet,
     toggleMode,
+    setIsRealMode,
     balance,
     walletName,
     username,

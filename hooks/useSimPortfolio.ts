@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import { sendDailyStreakNotification, sendAgentWarningNotification, sendBigWinNotification } from '../utils/notifications';
 import type { TradeCard } from './useTradeCards';
+import { useWallet } from '../contexts/WalletContext';
 
 export interface Portfolio {
   balance: number; // 1000 USDC
@@ -103,6 +104,7 @@ export function useSimPortfolio() {
   const [portfolio, setPortfolio] =
     useState<StoredPortfolio>(DEFAULT_PORTFOLIO);
   const [hydrated, setHydrated] = useState(false);
+  const { setIsRealMode } = useWallet();
 
   const loadFromStorage = useCallback(() => {
     AsyncStorage.getItem(STORAGE_KEY)
@@ -163,6 +165,14 @@ export function useSimPortfolio() {
       },
     );
   }, [portfolio, hydrated]);
+
+  // Auto-switch to sim mode when consecutive losses reach threshold
+  useEffect(() => {
+    if (hydrated && portfolio.consecutiveLosses >= 3) {
+      console.log('Auto-switching to sim mode due to 3+ consecutive losses');
+      setIsRealMode(false);
+    }
+  }, [hydrated, portfolio.consecutiveLosses, setIsRealMode]);
 
   const executeTrade = useCallback(
     async (card: TradeCard) => {
