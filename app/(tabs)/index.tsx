@@ -31,16 +31,14 @@ export default function HomeScreen() {
 
   // Mock top performing coins data
   const topCoins = [
-    { symbol: 'BTC', name: 'Bitcoin', price: 67542.30, change: 5.2, icon: 'logo-bitcoin' },
-    { symbol: 'ETH', name: 'Ethereum', price: 3456.78, change: 3.8, icon: 'logo-ethereum' },
-    { symbol: 'SOL', name: 'Solana', price: 178.92, change: 8.1, icon: 'sunny' },
-    { symbol: 'BNB', name: 'Binance Coin', price: 567.45, change: 2.3, icon: 'card' },
-    { symbol: 'AVAX', name: 'Avalanche', price: 42.18, change: 6.7, icon: 'triangle' },
-    { symbol: 'MATIC', name: 'Polygon', price: 0.92, change: 4.5, icon: 'hexagon' },
-    { symbol: 'DOT', name: 'Polkadot', price: 8.76, change: 3.2, icon: 'radio-button-on' },
-    { symbol: 'LINK', name: 'Chainlink', price: 18.43, change: 2.9, icon: 'link' },
-    { symbol: 'UNI', name: 'Uniswap', price: 12.67, change: 4.1, icon: 'color-palette' },
-    { symbol: 'ATOM', name: 'Cosmos', price: 13.89, change: 5.6, icon: 'atom' },
+    { symbol: 'BTC', name: 'Bitcoin', price: 69103.30, change: 5.2, image: require('../../assets/coins/btc.webp') },
+    { symbol: 'ETH', name: 'Ethereum', price: 2022.78, change: 3.8, image: require('../../assets/coins/eth.webp') },
+    { symbol: 'SOL', name: 'Solana', price: 85.92, change: 8.1, image: require('../../assets/coins/sol.webp') },
+    { symbol: 'BNB', name: 'Binance Coin', price: 636.45, change: 2.3, image: require('../../assets/coins/bnb.webp') },
+    { symbol: 'HYPE', name: 'Hyperliquid', price: 33.18, change: 6.7, image: require('../../assets/coins/hype.webp') },
+    { symbol: 'MON', name: 'Monad', price: 0.021, change: 4.5, image: require('../../assets/coins/mon-2.webp') },
+    { symbol: 'USDT', name: 'US dollar coin', price: 0.99, change: 3.2, image: require('../../assets/coins/usdt.webp') },
+    { symbol: 'WIFF', name: 'Dogwifhat', price: 0.17, change: 2.9, image: require('../../assets/coins/wif.webp') },
   ];
 
   useEffect(() => {
@@ -118,15 +116,23 @@ export default function HomeScreen() {
     >
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
       
+      {/* App Name Header */}
+      <View style={styles.header}>
+        <Text style={styles.appName}>SwipeFi</Text>
+      </View>
+      
       {/* Wallet Connection Section */}
       {connecting ? (
         <LoadingSpinner text="Connecting..." />
       ) : !isConnected ? (
-        <AnimatedButton
-          title="Connect Wallet"
-          onPress={handleConnectWallet}
-          style={styles.connectButton}
-        />
+        <View style={styles.connectButtonContainer}>
+          <AnimatedButton
+            title="Connect Wallet"
+            onPress={handleConnectWallet}
+            style={styles.connectButton}
+            textStyle={styles.connectText}
+          />
+        </View>
       ) : (
         <View style={styles.walletSection}>
           <View style={styles.addressContainer}>
@@ -195,7 +201,7 @@ export default function HomeScreen() {
         {topCoins.map((coin, index) => (
           <View key={coin.symbol} style={styles.coinRow}>
             <View style={styles.coinLeft}>
-              <Ionicons name={coin.icon as any} size={20} color="#818cf8" style={styles.coinIcon} />
+              <Image source={coin.image} style={styles.coinIcon} />
               <View>
                 <Text style={styles.coinSymbol}>{coin.symbol}</Text>
                 <Text style={styles.coinName}>{coin.name}</Text>
@@ -226,6 +232,18 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 40,
   },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  appName: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: '#f9fafb',
+    letterSpacing: -0.5,
+  },
   title: {
     fontSize: 28,
     fontWeight: '900',
@@ -239,6 +257,7 @@ const styles = StyleSheet.create({
   walletSection: {
     alignItems: 'center',
     marginBottom: 20,
+    justifyContent: 'center',
   },
   addressContainer: {
     backgroundColor: '#111118',
@@ -262,21 +281,35 @@ const styles = StyleSheet.create({
     fontFamily: 'monospace',
     fontWeight: '600',
   },
+  connectButtonContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 100
+  },
   connectButton: {
     backgroundColor: '#22c55e',
-    paddingHorizontal: 32,
-    paddingVertical: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
     borderRadius: 12,
     marginBottom: 20,
   },
+  connectText: {
+    color: '#f9fafb',
+    fontSize: 12,
+    fontWeight: '700',
+  },
   disconnectButton: {
     backgroundColor: '#374151',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     borderRadius: 8,
+    alignSelf: 'center',
+    marginLeft: 100
   },
   disconnectText: {
     color: '#f9fafb',
+    fontSize: 12
   },
 
   // Balance Card
@@ -368,9 +401,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   coinIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 12,
     marginRight: 12,
-    width: 24,
-    textAlign: 'center',
+    backgroundColor: '#1a1a28',
+    padding: 2,
   },
   coinSymbol: {
     fontSize: 14,

@@ -293,9 +293,9 @@ export default function SwipeScreen() {
           </Text>
           {riskAgent.action && (
             <Text style={styles.riskAction}>
-              {riskAgent.action === 'PAUSE_REAL' ? '→ SIM MODE' :
-               riskAgent.action === 'REDUCE_SIZE' ? '→ SMALLER SIZES' :
-               riskAgent.action === 'DIVERSIFY' ? '→ DIVERSIFY' : '→ ACTIVE TRADING'}
+              {riskAgent.action === 'PAUSE_REAL' ? '->       SIM MODE' :
+               riskAgent.action === 'REDUCE_SIZE' ? '->           SMALLER SIZES' :
+               riskAgent.action === 'DIVERSIFY' ? '-> DIVERSIFY' : '->     ACTIVE TRADING'}
             </Text>
           )}
         </View>
@@ -354,9 +354,9 @@ const styles = StyleSheet.create({
     borderColor: '#dc2626',
   },
   warningBanner: {
-    backgroundColor: '#78350f',
+    backgroundColor: '#af4000',
     borderWidth: 1,
-    borderColor: '#f59e0b',
+    borderColor: '#fdc86d',
     width: width - 32,
     paddingHorizontal: 16,
     paddingVertical: 8,
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     color: '#e5e7eb',
-    marginLeft: 8,
+    marginLeft: 0,
   },
   swipeHintTop: {
     color: '#4b5563',
