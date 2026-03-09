@@ -106,7 +106,7 @@ SwipeFi/
 ### Installation
 ```bash
 # Clone the repository
-git clone https://github.com/your-username/swipefi.git
+git clone https://github.com/OmLandge/SwipeFi.git
 
 # Install dependencies
 npm install
