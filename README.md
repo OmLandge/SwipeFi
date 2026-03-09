@@ -4,10 +4,10 @@ A modern trading application built with React Native and Expo that allows users 
 
 ## Screenshots
 <p align="center">
-  <img src="./screenshots/1.png" width="25%" />
-  <img src="./screenshots/2.png" width="25%" />
-  <img src="./screenshots/3.png" width="25%" />
-  <img src="./screenshots/4.png" width="25%" />
+  <img src="./screenshots/1.png" width="23%" />
+  <img src="./screenshots/2.png" width="23%" />
+  <img src="./screenshots/3.png" width="23%" />
+  <img src="./screenshots/4.png" width="23%" />
 </p>
 
 ## Features
