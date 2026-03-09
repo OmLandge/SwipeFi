@@ -62,6 +62,11 @@ function createMockCards(count = 20): TradeCard[] {
     const amount = Number(randomBetween(0.5, 3.5).toFixed(2));
     const currentPrice = Number(randomBetween(0.0005, 5).toFixed(4));
 
+    // Generate dynamic description based on trade action
+    const description = action === 'sell' 
+      ? `${symbol} sell for $${amount} with TP at ${(tp * 100).toFixed(1)}% and SL at ${(sl * 100).toFixed(1)}%`
+      : `${symbol} buy for $${amount} with TP at ${(tp * 100).toFixed(1)}% and SL at ${(sl * 100).toFixed(1)}%`;
+
     cards.push({
       id: `${Date.now()}-${i}-${Math.random().toString(36).slice(2, 8)}`,
       token: base,
@@ -72,7 +77,7 @@ function createMockCards(count = 20): TradeCard[] {
       sl,
       currentPrice,
       imageUri: getRandomTradingImageNoRepeat(),
-      description: "This is the trade description",
+      description,
     });
   }
 

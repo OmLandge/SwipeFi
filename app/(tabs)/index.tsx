@@ -118,7 +118,7 @@ export default function HomeScreen() {
       
       {/* App Name Header */}
       <View style={styles.header}>
-        <Text style={styles.appName}>SwipeFi</Text>
+        <Image source={require('../../assets/SwipeFiLogo.png')} style={styles.appLogo} />
       </View>
       
       {/* Wallet Connection Section */}
@@ -238,11 +238,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 20,
   },
-  appName: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: '#f9fafb',
-    letterSpacing: -0.5,
+  appLogo: {
+    width: 120,
+    height: 40,
+    resizeMode: 'contain',
   },
   title: {
     fontSize: 28,
